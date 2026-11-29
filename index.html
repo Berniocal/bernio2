@@ -4951,7 +4951,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
   }
   function statOpt(){
     if(screenKind==='stat'){
-      show('OPTN',[['Vyberte typ',()=>statSelect()],['Editor',()=>show('Editor',[['Vložit řádek',()=>{if(statRows.length<statLimit())statRows.splice(sr,0,[]);statDraw();}],['Vymazat vše',()=>{statRows=[];sr=sc=0;statDraw();}]])],['Vyp '+(statType==='one'?'1':'2')+' proměnná',()=>statValues()],...(statType==='one'?[]:[['Výpočet regrese',()=>statValues(true)]]),['Další funkce',graphMenu]]);
+      show('OPTN',[['Vyberte typ',()=>statSelect()],['Editor',()=>show('Editor',[['Vložit řádek',()=>{if(statRows.length<statLimit())statRows.splice(sr,0,[]);statDraw();}],['Vymazat vše',()=>{statRows=[];sr=sc=0;statDraw();}]])],['Vyp '+(statType==='one'?'1':'2')+' proměnná',()=>statValues()],...(statType==='one'?[]:[['Výpočet regrese',()=>statValues(true)]]),[blocked()?'Další funkce (zakázáno)':'Další funkce',graphMenu]]);
     }else{
       const values=(title,keys)=>{try{const v=ceStats(statData(),statType!=='one');show(title,keys.map(k=>[k,()=>{const n=v[k];if(Number.isFinite(n))insert(String(n));else note('Matematická CHYBA');}]));}catch(_){note('Matematická CHYBA');}};
       const rows=[['Vyberte typ',()=>statSelect()],['Vyp '+(statType==='one'?'1':'2')+' proměnná',()=>statValues()],...(statType==='one'?[['Data',statDraw],['',()=>{}]]:[['Výpočet regrese',()=>statValues(true)],['Data',statDraw]]),
@@ -4959,7 +4959,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
         ['Proměnná',()=>values('Proměnná',statType==='one'?['x̄','σ²x','σx','s²x','sx','n']:['x̄','σ²x','σx','s²x','sx','n','ȳ','σ²y','σy','s²y','sy'])],
         ['Min/Max',()=>values('Min/Max',statType==='one'?['min(x)','Q₁','Med','Q₃','max(x)']:['min(x)','max(x)','min(y)','max(y)'])],
         ['Regrese',()=>{try{const r=ceRegression(statData(),statType);const estimate=(fn)=>{const v=quickEvalToNumber(state.raw);if(Number.isFinite(v)){const y=fn(v);if(Number.isFinite(y)){state.raw=String(y);state.cursor=state.raw.length;render();}}};show('Regrese',(statType==='quad'?['a','b','c']:['a','b','r']).map(k=>[k,()=>insert(String(r[k]))]).concat([['x̂',()=>estimate(r.inverse)],...(statType==='quad'?[['x̂₂',()=>estimate(y=>r.inverse(y,true))]]:[]),['ŷ',()=>estimate(r.predict)]]));}catch(_){note('Matematická CHYBA');}}]];
-      show('OPTN',[...rows,['Další funkce',graphMenu]],null,true);
+      show('OPTN',[...rows,[blocked()?'Další funkce (zakázáno)':'Další funkce',graphMenu]],null,true);
     }
   }
   function statKey(id,t,a,dir){
@@ -5152,17 +5152,17 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
     if(trace&&p.fn?.length){const y=p.fn[0](traceX);if(Number.isFinite(y)){line(X(traceX),T,X(traceX),B,{'stroke-dasharray':'3 3'},g);make('circle',{cx:X(traceX),cy:Y(y),r:3,fill:'currentColor'},g);}}
     extra.append(svg);
     if(trace&&p.fn?.length)extraFoot('x='+fmt(traceX)+'  y='+fmt(p.fn[0](traceX)));
-    else extraFoot((zoomNext?'ZOOM · ':'')+'Šipky: posun · SHIFT: zoom · =: bod · AC: zpět');
+    else extraFoot((zoomNext?'ZOOM · ':'')+'Šipky: posun · SHIFT: zoom'+(p.fn?.length?' · =: bod':'')+' · AC: zpět');
   }
   function extraKey(id,a,dir){
     if(!extraKind)return false;if(blocked()){extraClose();return true;}
     if(a==='ac'||id==='btnOn'||id==='btnMODE'||id==='btnOptn'){extraClose();return true;}
     if(extraKind!=='graph')return true;
     if(id==='btnSHIFT'){zoomNext=!zoomNext;drawPlot();return true;}
-    if(id==='btnEq'){trace=!trace;drawPlot();return true;}
+    if(id==='btnEq'){if(plot.fn?.length){trace=!trace;drawPlot();}return true;}
     if(a==='del'){plot.x=plot.initial[0].slice();plot.y=plot.initial[1].slice();traceX=(plot.x[0]+plot.x[1])/2;drawPlot();return true;}
     if(dir){const p=plot;
-      if(zoomNext){const factor=dir==='up'||dir==='right'?.7:1/.7;for(const k of ['x','y']){const [a,b]=p[k],m=(a+b)/2,d=(b-a)*factor/2;if(Number.isFinite(d)&&d>1e-12)p[k]=[m-d,m+d];}}
+      if(zoomNext){const factor=(dir==='up'||dir==='right')?0.7:1/0.7;for(const k of ['x','y']){const [a,b]=p[k],m=(a+b)/2,d=(b-a)*factor/2;if(Number.isFinite(d)&&d>1e-12)p[k]=[m-d,m+d];}}
       else if(trace&&p.fn?.length&&(dir==='left'||dir==='right'))traceX=Math.max(p.x[0],Math.min(p.x[1],traceX+(p.x[1]-p.x[0])*(dir==='left'?-1:1)/40));
       else {const k=dir==='left'||dir==='right'?'x':'y',d=(p[k][1]-p[k][0])*(dir==='left'||dir==='down'?-.15:.15);p[k]=p[k].map(v=>v+d);if(k==='x')traceX+=d;}
       drawPlot();
@@ -5197,7 +5197,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
       const p=decodeShare(raw);if(!p||p.v!==1||!['DEG','RAD','GRAD'].includes(p.d))throw Error();
       if(p.m==='c'&&safeRaw(p.a)&&p.a){
         mode('COMP');state.drg=p.d;state.raw=p.a;state.cursor=p.a.length;
-        // A shared expression may reference local variables/Ans; do not silently evaluate it.
+        // Only restore the expression; the receiving user confirms it with =.
         render();
       }else if(p.m==='s'&&CE_STAT_TYPES.some(t=>t[0]===p.t)&&typeof p.f==='boolean'&&Array.isArray(p.r)&&p.r.length<=Math.floor(160/(1+(p.t==='one'?0:1)+(p.f?1:0)))&&p.r.every(row=>Array.isArray(row)&&row.length<=1+(p.t==='one'?0:1)+(p.f?1:0)&&row.every(v=>v===null||Number.isFinite(v)))){
         const rows=p.r.map(row=>row.map(v=>v===null?undefined:v));ceStatRows(rows,p.t!=='one',p.f);
@@ -5209,7 +5209,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
     }catch(_){note('Neplatný sdílený výpočet');}
   }
 
-  function opt(){if(state.calcMode==='CESTAT'){statOpt();return;}show('OPTN',[['Hyperbolické funkce',()=>show('Hyperbolické funkce',['sinh','cosh','tanh','asinh','acosh','atanh'].map(n=>[n,()=>insRaw(n+'(')]))],['Úhlová jednotka',()=>show('Jednotka vstupu',[['°',()=>insRaw('°')],['r',()=>insRaw('r')],['g',()=>insRaw('g')]])],['Další funkce',graphMenu]]);}
+  function opt(){if(state.calcMode==='CESTAT'){statOpt();return;}show('OPTN',[['Hyperbolické funkce',()=>show('Hyperbolické funkce',['sinh','cosh','tanh','asinh','acosh','atanh'].map(n=>[n,()=>insRaw(n+'(')]))],['Úhlová jednotka',()=>show('Jednotka vstupu',[['°',()=>insRaw('°')],['r',()=>insRaw('r')],['g',()=>insRaw('g')]])],[blocked()?'Další funkce (zakázáno)':'Další funkce',graphMenu]]);}
   importShare();window.addEventListener('hashchange',importShare);
   const take=e=>{e.preventDefault();e.stopImmediatePropagation();};
   const shift=()=>{state.shift=false;render();};
@@ -5228,7 +5228,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
     if(!panel.hidden){take(e);if(contrastOpen){if(a==='ac'||id==='btnMODE'||id==='btnOn')close();else if(id==='btnDpad')contrastKey(e.target.id.replace('dpad','').toLowerCase());return;}if(a==='ac'||id==='btnMODE'||id==='btnOn')close();else if(id==='btnEq')choose(selected);else if(id==='btnDpad'){const hit=e.target.id;if(hit==='dpadUp'||hit==='dpadLeft')move(-1);else move(1);}else if(/^\d$/.test(t||'')||id==='btn0')menuChoice(String(t||0));else {const key=b.querySelector('.legend.alpha')?.textContent?.toUpperCase();if(key)menuChoice(key);}return;}
     if(state.modeStage>0 && id!=='btnMODE' && id!=='btnOn')return;
     if(id==='btnOptn'&&sh){take(e);shift();shareQR();return;}
-    if(id==='btnOptn'&&screenKind==='statResult'){take(e);statOpt();return;}
+    if(id==='btnOptn'&&screenKind){take(e);shift();opt();return;}
     if(!sh&&id!=='btnMODE'&&id!=='btnOn'&&screenKind){const dir=id==='btnDpad'?e.target.id.replace('dpad','').toLowerCase():'';if(tableKey(id,t,a,dir)||statKey(id,t,a,dir)){take(e);return;}}
     if(state.calcMode==='CETABLE'&&!screenKind&&id==='btnEq'&&!sh){take(e);tableEq();return;}
     if(state.calcMode==='CETABLE'&&!screenKind&&a==='ac'&&!sh){take(e);tableStart(false);return;}
