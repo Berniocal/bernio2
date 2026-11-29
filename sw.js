@@ -1,6 +1,6 @@
 /* Bernio 2 – independent app cache. */
 const PREFIX='bernio2-pwa-';
-const CACHE=PREFIX+'v8';
+const CACHE=PREFIX+'v9';
 const BASE=new URL(self.registration.scope);
 const files=['index.html','manifest.webmanifest','icon.svg','icon-192.png','icon-512.png','icon-maskable.png','icons/qr.png'];
 const canonical=new URL('index.html',BASE).href;
