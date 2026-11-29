@@ -1,0 +1,56 @@
+// Real browser/mobile test, intentionally independent from the production app.
+// Install Playwright in a local test environment. Serve the repository over HTTP.
+// node browser-smoke.cjs http://localhost:8000/
+// Add --offline to test the opt-in worker as well.
+const {chromium}=require('playwright');
+const assert=require('node:assert/strict');
+(async()=>{
+ const url=new URL(process.argv[2]||'http://localhost:8000/');
+ const offline=process.argv.includes('--offline');
+ if(offline)url.searchParams.set('offline','1');
+ const browser=await chromium.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const page=await context.newPage(),errors=[];
+ page.on('pageerror',e=>errors.push(String(e)));
+ let passed=0;
+ const tap=sel=>page.locator(sel).tap();
+ const key=id=>tap('#'+id);
+ const num=n=>n===0?key('btn0'):tap('button[data-ins="'+n+'"]');
+ const op=t=>tap('button[data-ins="'+t+'"]');
+ const ac=()=>tap('[data-act="ac"]');
+ const eq=()=>key('btnEq');
+ const sh=()=>key('btnSHIFT');
+ const menu=()=>key('btnMODE');
+ const setup=async()=>{await sh();await menu();};
+ const arrow=async(dir)=>{
+  const el=page.locator('#btnDpad'),b=await el.boundingBox();
+  const pos={left:[.12,.5],right:[.88,.5],up:[.5,.12],down:[.5,.88]}[dir];
+  await el.tap({position:{x:b.width*pos[0],y:b.height*pos[1]}});
+ };
+ const ans=()=>page.evaluate(()=>state.ans);
+ const near=async n=>assert.ok(Math.abs((await ans())-n)<1e-8);
+ const check=async(name,fn)=>{await fn();passed++;console.log('PASS '+name);};
+ const comp=async()=>{await menu();await num(1);await ac();};
+ try{
+  await page.goto(url.href,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>typeof state!=='undefined'&&typeof render==='function');
+  await check('startup',async()=>{assert.equal(await page.locator('#ceMenu').isVisible(),false);assert.equal(await page.locator('#btnEq').count(),1);assert.deepEqual(errors,[]);});
+  await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
+  await check('natural fraction numerator then denominator',async()=>{await ac();await num(2);await key('btnFracKey');await num(3);await eq();await near(2/3);assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
+  await check('S⇔D decimal and exact',async()=>{await key('btnSD');assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await key('btnSD');assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
+  await check('multiple expressions',async()=>{await ac();await num(3);await op('+');await num(3);await key('btnALPHA');await key('btnPow3');await num(3);await op('×');await num(3);await eq();await near(6);assert.ok(await page.locator('#bDisp').isVisible());await eq();await near(9);assert.ok(!(await page.locator('#bDisp').isVisible()));});
+  await check('line mode',async()=>{await setup();await num(1);await num(3);await ac();await num(4);await key('btnFracKey');await num(5);await op('+');await num(2);await key('btnFracKey');await num(3);await eq();await near(22/15);assert.equal((await page.locator('#res').innerText()).trim(),'22┘15');await setup();await num(1);await num(1);});
+  await check('setup contrast and preservation after reset',async()=>{await setup();await arrow('up');await num(3);assert.ok((await page.locator('#ceMenu').innerText()).includes('Kontrast'));await arrow('right');await ac();const val=await page.evaluate(()=>JSON.parse(localStorage.getItem('bernio82.test.setup.v1')).contrast);await sh();await num(9);await num(1);await eq();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bernio82.test.setup.v1')).contrast),val);});
+  await check('CONST speed of light',async()=>{await comp();await sh();await num(7);await num(1);await num(3);await eq();await near(299792458);});
+  await check('CONV cm to inches',async()=>{await ac();await num(5);await sh();await num(8);await num(1);await num(2);await eq();await near(5/2.54);});
+  await check('statistics data and results',async()=>{await menu();await num(2);await num(1);await num(1);await eq();await num(2);await eq();await num(3);await eq();await key('btnOptn');await num(3);assert.ok((await page.locator('#ceGrid').innerText()).includes('x̄'));assert.ok((await page.locator('#ceGrid').innerText()).includes('=2'));});
+  await check('function table',async()=>{await menu();await num(3);await key('btnALPHA');await key('btnParR');await key('btnPow2');await eq();await eq();await eq();await eq();await eq();assert.ok((await page.locator('#ceGrid').innerText()).includes('f(x)'));assert.ok((await page.locator('#ceGrid').innerText()).includes('25'));});
+  if(offline)await check('isolated worker and offline reload',async()=>{
+   await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js'),{},{timeout:20000});
+   await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await comp();await num(4);await op('+');await num(5);await eq();await near(9);
+  });
+  assert.deepEqual(errors,[]);
+  console.log(passed+' real browser smoke checks passed.');
+ }catch(e){console.error('Failed after '+passed+' checks:',e,errors);await page.screenshot({path:'bernio82-smoke-failure.png'}).catch(()=>{});process.exitCode=1;}
+ finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});
