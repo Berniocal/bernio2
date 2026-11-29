@@ -364,7 +364,7 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 .key .main,.oval .main{max-width:100%;white-space:nowrap;line-height:1.05;align-self:center;justify-self:center}
 #btnSHIFT .main,#btnALPHA .main{font-size:.92em}
 @media(max-height:560px){.topgrid .key,.topgrid .oval:not(.dpad),.botgrid .key{padding:1px 3px;font-size:clamp(10px,3.8dvh,19px)}.key-legends,.botgrid .key-legends{font-size:clamp(6px,1.7dvh,9px);gap:2px}.topgrid .key:has(.key-legends),.topgrid .oval:has(.key-legends),.botgrid .key:has(.key-legends){row-gap:1px}}
-</style><style>.ce-result-root{vertical-align:baseline;white-space:nowrap;line-height:1.04}.ce-result-root>span{border-top:.055em solid currentColor;padding:.035em .035em 0;line-height:1}</style></head>
+</style><style>.ce-result-root{vertical-align:baseline;white-space:nowrap;line-height:1.04}.ce-result-root>span{border-top:.055em solid currentColor;padding:.035em .035em 0;line-height:1}</style><style>#btnLogBase .main{font-size:.84em;white-space:nowrap}#btnLogBase .log-base-slot{font-size:.56em;vertical-align:-.35em;line-height:0;margin-left:.02em}#btnLogBase .log-arg-slot{font-size:.8em;margin-left:.04em}</style></head>
 <body>
 <div class="calc" id="calc">
   <!-- DISPLEJ -->
@@ -408,7 +408,7 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 <button class="key fn" id="btnOptn" ><span class="key-legends"><span class="legend">QR</span></span><span class="main">OPTN</span></button>
 <button class="key fn" id="btnPow3" ><span class="key-legends"><span class="legend alpha">:</span></span><span class="main">x³</span></button>
 <button class="key fn" id="btnAbs" ><span class="main">Abs</span></button>
-<button class="key fn" id="btnLogBase" ><span class="main">log□</span></button>
+<button class="key fn" id="btnLogBase" aria-label="Logaritmus s libovolným základem"><span class="main">log<sub class="log-base-slot">□</sub><span class="log-arg-slot">□</span></span></button>
 <button class="key fn" id="btnFracKey" ><span class="key-legends"><span class="legend">a b/c</span></span><span class="main">□/□</span></button>
 <button class="key fn" id="btnSqrt" ><span class="key-legends"><span class="legend">³√</span></span><span class="main">√</span></button>
 <button class="key fn" id="btnPow2" ><span class="main">x²</span></button>
