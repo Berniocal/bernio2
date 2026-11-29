@@ -328,19 +328,30 @@ body.exam-on .calc{
 .pink .legend{color:#594000}
 .pink .legend.alpha{color:#8f2540}
 </style><style>.ce-root{display:inline-flex;align-items:baseline;vertical-align:middle}.ce-root>span{border-top:1.5px solid currentColor;padding:.04em .1em}.ce-root>sup{font-size:.52em;align-self:flex-start}.ce-exp{font-size:.68em;vertical-align:super}#exprWrap,.res{min-height:2em;height:auto;overflow-x:hidden}.ce-frac .ce-frac{font-size:.85em}</style><style>.ce-overwrite .caret{background:currentColor;width:.5em;opacity:.7}</style><style>#ceGrid{position:absolute;inset:15px 3px 3px;background:var(--lcd);color:var(--lcd-text);z-index:2;overflow:auto;padding:2px;font:13px ui-monospace,monospace}#ceGrid[hidden]{display:none}#ceGrid table{width:100%;border-collapse:collapse;table-layout:fixed}#ceGrid th,#ceGrid td{border:1px solid #87978b;text-align:right;padding:2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ceGrid th:first-child{width:2em}#ceGrid td.sel{background:#263b30;color:white}#ceGrid .ce-entry{position:sticky;bottom:0;background:var(--lcd);border-top:1px solid #789080;min-height:1em;font-size:13px}#ceGrid .ce-stat-value{display:flex;justify-content:space-between;padding:1px 5px}</style><style>.res{width:100%;min-width:0;font-weight:600}.display{min-height:122px}.ce-line #exprWrap{white-space:normal;overflow:auto;max-height:4.6em;font-size:clamp(16px,4.7vw,22px)}.ce-line #expr{white-space:pre-wrap;overflow-wrap:anywhere}.ce-line.ce-small #exprWrap{font-size:clamp(12px,3.8vw,16px);max-height:6.9em}.ce-line .res{font-size:clamp(16px,4.7vw,22px)}.badge{font-size:10px}.badges{gap:5px}.ce-line.ce-overwrite .caret{height:.3em}</style><style>#ceMenu button[hidden]{display:none}#ceMenu{padding:1px 3px}#ceMenu button{padding:2px 4px;line-height:1.15;font-size:12px}#ceMenu>b{display:block;font-size:11px;line-height:1.2}</style><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml"><meta name="theme-color" content="#30343b"><style>.ce-power{display:inline-block;white-space:nowrap;vertical-align:baseline}.ce-exp .ce-slot{min-width:.55em;min-height:.75em;box-sizing:border-box}.ce-slot{border:1px solid currentColor;opacity:.7}</style><style id="bernio2-display">
-/* More space for the LCD: no brand/model header, compact two-line layout. */
-.calc{grid-template-rows:auto auto;padding-top:10px;gap:10px}
-.display{min-height:0;padding:19px 10px 8px;grid-template-rows:auto auto;align-content:start;gap:3px}
-#exprWrap,.ce-line #exprWrap{font-size:clamp(26px,8.6vw,42px);line-height:1.12;min-height:1.18em;height:auto;padding-block:2px;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
-#expr{line-height:1.12;padding-right:3px}
-.line2{min-height:0;align-items:center}
-.res,.ce-line .res{font-size:clamp(28px,9vw,44px);line-height:1.12;min-height:1.18em;height:auto;padding-block:2px;overflow-x:auto;overflow-y:hidden;justify-content:safe flex-end;scrollbar-width:none}
+/* Fixed viewport layout: LCD and keyboard never resize when expressions change. */
+html,body{height:100%;margin:0;overflow:hidden}
+body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.calc{width:min(440px,100%);height:100%;min-height:0;max-height:100%;min-width:0;grid-template-rows:minmax(0,26%) minmax(0,1fr);padding:clamp(6px,1.3dvh,12px);gap:clamp(5px,1.3dvh,10px);transform:none;margin:0;overflow:hidden}
+.display{min-height:0;height:100%;min-width:0;overflow:hidden;padding:19px 10px 7px;grid-template-rows:minmax(0,1fr) minmax(0,1fr);align-content:stretch;gap:3px}
+#exprWrap,.ce-line #exprWrap{font-size:clamp(26px,8.6vw,42px);line-height:1.12;min-height:0;min-width:0;height:100%;max-height:none;display:flex;align-items:safe center;padding-block:2px;overflow:auto;scrollbar-width:none}
+#expr{line-height:1.12;padding-right:3px;flex:none;width:max-content;min-width:100%;max-width:none}
+.line2{min-height:0;min-width:0;align-items:stretch}
+.res,.ce-line .res{font-size:clamp(28px,9vw,44px);line-height:1.12;min-height:0;min-width:0;height:100%;padding-block:2px;overflow:auto;justify-content:safe flex-end;align-items:safe center;scrollbar-width:none;white-space:nowrap}
+.res .ce-lcd-value{flex:none;display:inline-block;white-space:nowrap;line-height:1.12;text-align:right}
+.res.mode{height:100%;min-height:0}
 #exprWrap::-webkit-scrollbar,.res::-webkit-scrollbar{display:none}
-.ce-line.ce-small #exprWrap{font-size:clamp(18px,5.7vw,28px);max-height:6.9em;overflow:auto}
+.ce-line #expr{width:100%;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.ce-line.ce-small #exprWrap{font-size:clamp(18px,5.7vw,28px);max-height:none;overflow:auto}
 .ce-frac{line-height:1.02;font-size:.81em}
 .ce-exp{font-size:.68em}
 #ceMenu,#ceGrid{inset:15px 3px 3px}
-.display:has(#ceMenu:not([hidden])),.display:has(#ceGrid:not([hidden])){min-height:122px}
+.boards{min-height:0;min-width:0;grid-template-rows:minmax(0,1.04fr) minmax(0,1fr);gap:clamp(5px,1.3dvh,10px)}
+.topgrid,.botgrid{min-height:0;min-width:0;grid-auto-rows:minmax(0,1fr);gap:clamp(4px,1dvh,8px) 6px}
+.key,.oval{min-height:0;min-width:0;padding:clamp(8px,2dvh,15px) 2px 3px;display:flex;align-items:center;justify-content:center}
+.botgrid .key{padding:clamp(8px,2dvh,15px) 2px 3px}
+.dpad{padding:0}
+@media (max-width:600px){.calc{width:100%;border-radius:clamp(12px,4vw,25px)}}
+@media (max-height:560px){.calc{padding:5px;gap:5px;grid-template-rows:minmax(0,29%) minmax(0,1fr)}.display{padding:15px 7px 3px;gap:1px}.key,.oval,.botgrid .key{padding:6px 1px 1px;font-size:clamp(10px,3.8dvh,19px)}.legend,.botgrid .legend{font-size:7px;top:1px}.dpad{padding:0}.dpad .dpad-hit{font-size:10px;padding:4px}}
 </style><link rel="apple-touch-icon" href="./icon-192.png"></head>
 <body>
 <div class="calc" id="calc">
@@ -521,30 +532,13 @@ const calcBox = document.getElementById('calc');
 function isFS(){ const d=document; return !!(d.fullscreenElement||d.webkitFullscreenElement); }
 
 function fitToViewport(){
-  if(isFS()){
-    calcBox.style.transform='scale(1)';
-    calcBox.style.marginTop='';
-    return;
-  }
-  const vv = window.visualViewport ? window.visualViewport.height : window.innerHeight;
-  const cs = getComputedStyle(document.body);
-  const avail = vv - parseFloat(cs.paddingTop||0) - parseFloat(cs.paddingBottom||0);
-
-  calcBox.style.transform='scale(1)';
-  calcBox.style.marginTop='';
-  const need = calcBox.getBoundingClientRect().height;
-
-  const s = Math.min(1, avail / need);
-  if(s < 1){
-    calcBox.style.transform = `scale(${s})`;
-    const extra = (avail - need*s)/2;
-    calcBox.style.marginTop = `${Math.max(0, extra)}px`;
-  }
+  // CSS owns the full viewport geometry; only glyph size may adapt.
+  calcBox.style.transform='';calcBox.style.marginTop='';
+  fitLCDText();
 }
 window.addEventListener('resize', fitToViewport);
 window.addEventListener('orientationchange', fitToViewport);
-// Refit when a tall fraction or nested root changes the display height.
-if(typeof ResizeObserver==='function'){const ceFitObserver=new ResizeObserver(()=>fitToViewport());ceFitObserver.observe(calcBox);}
+window.addEventListener('fullscreenchange',fitToViewport);
 
 /* ===== stav ===== */
 const exprEl=qs('#expr'), resEl=qs('#res');
@@ -1555,7 +1549,33 @@ if (raw[i] === '^' && raw[i+1] === '(') {
   }
   return segs;
 }
+function fitLCDRow(row,content){
+  if(!row||!content)return;
+  row.style.fontSize='';
+  const base=parseFloat(getComputedStyle(row).fontSize);
+  if(!Number.isFinite(base)||row.clientHeight<1)return;
+  const cs=getComputedStyle(row);
+  const height=row.clientHeight-parseFloat(cs.paddingTop||0)-parseFloat(cs.paddingBottom||0);
+  // Normal fractions retain their full size. For deep nesting, shrink only the affected line.
+  for(let i=0;i<5;i++){
+    const needed=content.getBoundingClientRect().height;
+    if(needed<=height+.5||needed<=0)break;
+    const current=parseFloat(getComputedStyle(row).fontSize);
+    const next=Math.max(10,Math.floor(current*height/needed*10)/10);
+    if(next>=current-.05)break;
+    row.style.fontSize=next+'px';
+  }
+}
+function fitLCDText(){
+  const wrap=document.getElementById('exprWrap'),expr=document.getElementById('expr'),res=document.getElementById('res');
+  fitLCDRow(wrap,expr);
+  if(res){res.style.fontSize='';if(!res.classList.contains('mode'))fitLCDRow(res,res.querySelector('.ce-lcd-value'));}
+}
+function setLCDResult(html){
+  resEl.innerHTML=html?'<span class="ce-lcd-value">'+html+'</span>':'';
+}
 function scrollToCaret(){
+  fitLCDText();
   const wrap=document.getElementById('exprWrap');
   const c=wrap.querySelector('.caret');
   if(!c) return;
@@ -1602,13 +1622,13 @@ function render(){
 
 
   if(renderModeMenu()){
-    return;
+    fitLCDText();return;
   }
   // Prefix na zadávacím řádku (např. "n=" po DT nebo vybraná STAT funkce)
   const prefix = (state.exprPrefix||'') || (state.pendingStat ? (state.pendingStat.label||'') : '');
   if(ceHasTemplate(state.raw)){
     exprEl.innerHTML=(prefix?'<span class="pref">'+prefix+'</span>':'')+ceStructuredHTML(state.raw,state.resultShown&&!state.editAfterResult?-1:state.cursor);
-    resEl.innerHTML=state.resultShown?state.resultStr:'';
+    setLCDResult(state.resultShown?state.resultStr:'');
     scrollToCaret();return;
   }
   const segs=prettySegments(state.raw);
@@ -1627,7 +1647,7 @@ function render(){
   if(!placed&&!state.resultShown) out+='<span class="caret">_</span>';
   exprEl.innerHTML = out;
 
-  resEl.innerHTML = state.resultShown ? state.resultStr : '';
+  setLCDResult(state.resultShown ? state.resultStr : '');
 
   scrollToCaret();
 }
