@@ -93,4 +93,12 @@ near(['1','4','shift','+','2','0','.','7','=','shift','('],Math.atan2(20.7,14)*1
 near(['2','5','shift','-','5','6','='],25*Math.cos(56*Math.PI/180));
 near(['2','5','shift','-','5','6','=','shift','('],25*Math.sin(56*Math.PI/180));
 near(['mode','5','7','.','5','shift','+','1','0','neg','=','shift','('],Math.atan2(-10,7.5));
-console.log('85 core checks passed');
+const manualThree=eq(3,[4,1,-2,-1,1,6,3,1,-5,4,1,-7]);
+near(manualThree,1);near([...manualThree,'mplus'],-1);near([...manualThree,'mplus','mplus'],2);
+assert.equal(equationIndicator(run([...eq(1,[1,0,1]),'c'])),'a ?');
+near([...eq(1,[1,0,1]),'c'],1);
+near(['mode','1','1','frac','3','mplus','1','mplus','0','mplus'],0);
+near(['mode','1','1','frac','3','mplus','1','mplus','0','mplus','mplus'],-3);
+assert.equal(run(['mode','1','1','2','3','4','5','6','7']).entry,'123456');
+near(['1','4','shift','+','2','0','.','7','=','shift','(','shift','('],Math.hypot(14,20.7));
+console.log('95 core checks passed');
