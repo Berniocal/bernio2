@@ -1955,12 +1955,10 @@ function smartDeleteExponentBlock(){
 }
 // === TOKEN-AWARE MAZÁNÍ A POHYB KURZORU ===
 const COMPOSITE_TOKENS = [
-  'ln(', 'log(', 'sqrt(', 'cbrt(', 'pow10(', 'exp(', 'root(', 'abs(', 'ceil(', 'floor(', 'inv(',
-  'Pol(', 'Rec(',
-  'Ans',
-  'sin ', 'cos ', 'tan ', 'asin ', 'acos ', 'atan ',
-  'sinh ', 'cosh ', 'tanh ', 'asinh ', 'acosh ', 'atanh ',
-  'fact('];
+ 'ln(', 'log(', 'logb(', 'sqrt(', 'cbrt(', 'pow10(', 'exp(', 'root(', 'abs(', 'ceil(', 'floor(', 'inv(',
+ 'Pol(', 'Rec(', 'RanInt(', 'Rnd(', 'fact(', 'RAN#', 'Ans',
+ ...['sin','cos','tan','asin','acos','atan','sinh','cosh','tanh','asinh','acosh','atanh'].flatMap(n=>[n+'(',n+' '])
+].sort((a,b)=>b.length-a.length);
 
 // najdi token končící těsně před kurzorem
 function matchCompositeBeforeCursor(raw, cursor){
@@ -2141,24 +2139,12 @@ function toggleFractionAtCursor(){
 }
 
 function back(){
-  // 0) smazat celý exponent ^(...) včetně SUPMARK, pokud stojím za ')'
-  if (smartDeleteExponentBlock()){ render(); return; }
-
-  // 0.5) smazat složený token (ln(, log(, sin␠, asin␠, pow10(, …)
-  if (smartDeleteComposite()){ render(); return; }
-
-  // 1) ostatní chytré mazání
-  if (smartDeleteRootComma()){ render(); return; }
-  if (smartDeleteUnit()){ render(); return; }
-
-  if(state.resultShown && !state.editAfterResult){
-    state.resultShown=false; state.resultStr=''; render(); return;
-  }
-  if(state.cursor<=0){ render(); return; }
-
-  // 2) fallback – smaž 1 znak
-  state.raw = state.raw.slice(0,state.cursor-1)+state.raw.slice(state.cursor);
-  state.cursor--; render();
+  state.ceMulti=null;ceWrapNext=false;
+  state.resultShown=false;state.resultStr='';state.editAfterResult=false;
+  state.ceExact=null;state.lastRes=null;state.ceFactor=false;
+  const next=ceDeleteStep(state.raw,state.cursor);
+  state.raw=next.raw;state.cursor=next.cursor;
+  render();
 }
 
 
@@ -3282,6 +3268,13 @@ function ceInsertFixedPower(exponent){
  if(state.resultShown&&!state.editAfterResult||ceHasPowerBase(state.raw,state.cursor))return false;
  clearForNewEntry();const p=state.cursor;state.raw=state.raw.slice(0,p)+'⦅¦'+exponent+'⦆'+state.raw.slice(p);state.cursor=p+1;state.shift=state.alpha=false;render();return true;
 }
+function ceInsertPresetPower(exponent){
+ if(ceInsertFixedPower(exponent))return;
+ if(state.resultShown&&!state.editAfterResult){state.raw='Ans';state.cursor=3;state.resultShown=false;state.editAfterResult=true;}
+ else clearForNewEntry();
+ const p=state.cursor;state.raw=state.raw.slice(0,p)+'⟰'+exponent+'⟱'+state.raw.slice(p);
+ state.cursor=p+exponent.length+2;state.shift=state.alpha=false;render();
+}
 function ceInsertFraction(mixed=false){if(state.ceLine){insRaw('ʟ');return;}ceInsertTemplate(mixed?'⟦':'«');}
 function ceMoveFraction(dir){
  const f=ceFracRanges(state.raw).filter(f=>state.cursor>f.start&&state.cursor<=f.end).sort((a,b)=>(a.end-a.start)-(b.end-b.start))[0];
@@ -3291,16 +3284,84 @@ function ceMoveFraction(dir){
    const i=f.parts.findIndex(([a,b])=>state.cursor>=a&&state.cursor<=b),j=i+(f.kind==='⦅'?(dir==='up'?1:-1):(dir==='down'?1:-1));
    if(i<0||j<0||j>=f.parts.length)return false;
    state.cursor=f.parts[j][0]+Math.min(state.cursor-f.parts[i][0],f.parts[j][1]-f.parts[j][0]);
- }else if(dir==='left')state.cursor=Math.max(0,state.cursor-1);
- else if(dir==='right')state.cursor=Math.min(state.raw.length,state.cursor+1);
+ }else if(dir==='left'){const hit=matchCompositeBeforeCursor(state.raw,state.cursor);state.cursor=hit?hit.start:Math.max(0,state.cursor-1);}
+ else if(dir==='right'){const hit=matchCompositeAtCursor(state.raw,state.cursor);state.cursor=hit?hit.end:Math.min(state.raw.length,state.cursor+1);}
  else return false;
  if(state.resultShown){state.editAfterResult=true;state.resultShown=false;}render();return true;
 }
-function ceDeleteFraction(){
- const f=ceFracRanges(state.raw).sort((a,b)=>(a.end-a.start)-(b.end-b.start)).find(f=>state.cursor===f.end+1||f.parts.some(([a])=>state.cursor===a));
- if(!f)return false;
- if(f.parts.every(([a,b])=>a===b)){state.raw=state.raw.slice(0,f.start)+state.raw.slice(f.end+1);state.cursor=f.start;}
- else state.cursor--;render();return true;
+// Delete one visible unit, never an internal separator or closing marker.
+function ceDeleteStep(raw,cursor){
+ cursor=Math.max(0,Math.min(raw.length,cursor));
+ if(!cursor)return {raw,cursor};
+ // Historical fixed powers used an invisible word joiner and parentheses.
+ // Convert that notation without counting the conversion as a deletion.
+ const legacy=/\u2060\^\((-?\d+)\)/g;
+ let match;
+ while((match=legacy.exec(raw))){
+   const a=match.index,b=a+match[0].length,expo=match[1].replace('-','−');
+   const replacement='⟰'+expo+'⟱';
+   const p=cursor>=b?cursor+replacement.length-(b-a):cursor>a?a+Math.min(replacement.length,Math.max(1,cursor-a-2)):cursor;
+   return ceDeleteStep(raw.slice(0,a)+replacement+raw.slice(b),p);
+ }
+ const ranges=ceFracRanges(raw).sort((a,b)=>(a.end-a.start)-(b.end-b.start));
+ const f=ranges.find(t=>cursor>t.start&&cursor<=t.end+1);
+ const cut=(a,b)=>({raw:raw.slice(0,a)+raw.slice(b),cursor:a});
+ if(f){
+   const parts=f.parts.map(([a,b])=>raw.slice(a,b));
+   let j=f.parts.findIndex(([a,b])=>cursor>=a&&cursor<=b);
+   if(cursor===f.end+1)j=parts.length-1;
+   if(j<0)j=0;
+   let pos=Math.min(parts[j].length,Math.max(0,cursor-f.parts[j][0]));
+   // Crossing a field separator is free: find the previous visible symbol.
+   while(pos===0&&j>0){j--;pos=parts[j].length;}
+   if(pos>0){
+     const result=ceDeleteStep(parts[j],pos);
+     parts[j]=result.raw;
+     if(f.kind==='⦅'&&parts.every(p=>!p))return cut(f.start,f.end+1);
+     const [end]=CE_TEMPLATES[f.kind];
+     const replacement=f.kind+parts.join('¦')+end;
+     const p=f.start+1+parts.slice(0,j).reduce((n,t)=>n+t.length+1,0)+result.cursor;
+     return {raw:raw.slice(0,f.start)+replacement+raw.slice(f.end+1),cursor:p};
+   }
+   if(parts.every(p=>!p)){
+     if(f.kind==='⟰'){
+       // An empty postfix exponent belongs to its base. The next DEL
+       // removes the preceding visible unit and the empty exponent together.
+       const left=ceDeleteStep(raw.slice(0,f.start),f.start);
+       return {raw:left.raw+raw.slice(f.end+1),cursor:left.cursor};
+     }
+     return cut(f.start,f.end+1);
+   }
+   // At the left edge of a filled field: unwrap only if no other field
+   // would be lost; otherwise preserve the complete expression.
+   const nonempty=parts.filter(Boolean);
+   if(nonempty.length===1&&f.kind!=='⟰'&&f.kind!=='⦃'){
+     return {raw:raw.slice(0,f.start)+nonempty[0]+raw.slice(f.end+1),cursor:f.start};
+   }
+   if(f.start>0){
+     const left=ceDeleteStep(raw.slice(0,f.start),f.start);
+     return {raw:left.raw+raw.slice(f.start),cursor:left.raw.length+cursor-f.start};
+   }
+   return {raw,cursor};
+ }
+ // A function name is one keypress even if its raw encoding has many chars.
+ // Also handle a cursor inside a name (e.g. from older saved history).
+ for(let i=0;i<cursor;i++){
+   const token=COMPOSITE_TOKENS.find(t=>raw.startsWith(t,i));
+   if(token){if(cursor>i&&cursor<=i+token.length)return cut(i,i+token.length);i+=token.length-1;}
+ }
+ // A legacy root index shown as one function prefix is removed as one unit.
+ const root=raw.slice(0,cursor).match(/root\([0-9.+\-Ee]+,$/);
+ if(root)return cut(cursor-root[0].length,cursor);
+ // Whitespace used as padding by old DMS/operator paths costs no extra DEL.
+ const end=cursor;let p=cursor;
+ while(p>0&&raw[p-1]===' ')p--;
+ if(p<end){const left=ceDeleteStep(raw.slice(0,p),p);return {raw:left.raw+raw.slice(end),cursor:left.cursor};}
+ // Remove any orphan legacy marker together with a visible symbol.
+ let start=cursor-1;
+ while(start>0&&raw[start-1]===SUPMARK)start--;
+ if(raw[start]===SUPMARK&&start>0)start--;
+ return cut(start,cursor);
 }
 function ceNormalizeTemplates(raw){
  const ranges=ceFracRanges(raw),starts=new Map(ranges.map(f=>[f.start,f]));
@@ -4307,7 +4368,6 @@ addEventListener('keydown',e=>{
   if(k==='ArrowUp'||k==='ArrowDown'){if(ceHasTemplate(state.raw)&&!state.resultShown&&ceMoveFraction(k.slice(5).toLowerCase())){e.preventDefault();return;}if(state.calcMode==='COMP'){e.preventDefault();ceBrowseHistory(k==='ArrowUp'?-1:1);return;}}
   if((k==='ArrowLeft'||k==='ArrowRight')&&ceReplayCursor(k==='ArrowLeft'?-1:1)){e.preventDefault();return;}
   if(ceHasTemplate(state.raw)&&k.startsWith('Arrow')&&ceMoveFraction(k.slice(5).toLowerCase())){e.preventDefault();return;}
-  if(k==='Backspace'&&ceHasTemplate(state.raw)&&ceDeleteFraction()){e.preventDefault();return;}
   if(k==='L'){ ceInsertFraction(); return; }
   if(k===':'){insRaw(state.ceLine?'\n':':');return;}
   if(k==='Enter'){e.preventDefault();evaluate();return;}
@@ -4969,8 +5029,9 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
     if(id==='btnInv'&&wantsAlphaCapture()){take(e);handleAlphaVar('C');return;}
     if(id==='btnSqrt'){take(e);state.ceLine?insert(sh?'cbrt(':'sqrt('):ceInsertTemplate(sh?'⟪':'⟨');return;}
     if(id==='btnPow'){take(e);if(state.ceLine){if(sh)insert('root(');else{shift();opAfterResult('^');}}else if(sh)ceInsertTemplate('⟮');else ceInsertPower();return;}
-    if(!state.ceLine&&id==='btnPow2'&&!sh&&!al&&ceInsertFixedPower('2')){take(e);return;}
-    if(!state.ceLine&&id==='btnPow3'&&!sh&&!al&&ceInsertFixedPower('3')){take(e);return;}
+    if(!state.ceLine&&id==='btnPow2'&&!sh&&!al){take(e);ceInsertPresetPower('2');return;}
+    if(!state.ceLine&&id==='btnPow3'&&!sh&&!al){take(e);ceInsertPresetPower('3');return;}
+    if(!state.ceLine&&id==='btnInv'&&!sh&&!al){take(e);ceInsertPresetPower('−1');return;}
     if(!state.ceLine&&sh&&b.dataset.fn==='log'){take(e);ceInsertTemplate('⦉');return;}
     if(!state.ceLine&&sh&&b.dataset.fn==='ln'){take(e);ceInsertTemplate('⦗');return;}
     if(id==='btnEXP'&&!sh&&!al&&!state.ceLine){take(e);ceInsertTemplate('⦃',true);return;}
@@ -4982,7 +5043,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
  if(!state.resultShown&&ceHasTemplate(state.raw)&&ceMoveFraction(dir)){take(e);return;}
  if(state.calcMode==='COMP'&&(dir==='up'||dir==='down')){take(e);ceBrowseHistory(dir==='up'?-1:1);return;}
 }
-    if(a==='del'&&!sh&&!al&&ceHasTemplate(state.raw)&&ceDeleteFraction()){take(e);return;}
+    if(a==='del'&&!sh&&!al){take(e);back();return;}
     if(id==='btnParR'&&sh){take(e);insert(',');return;}
     if(id==='btnRCLSTO'){take(e);shift();if(sh){show('RECALL',Object.keys(state.memVars).map(k=>[k+' = '+(state.memVars[k]??0),()=>{state.waitingRCL=true;handleAlphaVar(k);}]));}else{state.waitingSTO=true;state.waitingRCL=false;render();}return;}
     if(id==='btnAns'&&sh){take(e);insert('%');return;}
