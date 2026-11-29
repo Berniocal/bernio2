@@ -115,16 +115,18 @@ check('power editor blank base and exponent, cursor and rendering',()=>{
 const deletionTokens=html.slice(html.indexOf('const COMPOSITE_TOKENS'),html.indexOf('// najdi token končící'));
 const deletionRanges=html.slice(html.indexOf('const CE_TEMPLATES'),html.indexOf('function ceHasTemplate'));
 const deletionCode=html.slice(html.indexOf('function ceDeleteStep'),html.indexOf('function ceNormalizeTemplates'));
-const del=new Function('SUPMARK',deletionTokens+deletionRanges+deletionCode+'\nreturn ceDeleteStep;')('\u2060');
+const del=new Function('SUPMARK',deletionTokens+code+'\nreturn ceDeleteStep;')('\u2060');
 for(const [raw,p,w,c] of [
- ['8⟰2⟱',4,'8⟰⟱',2],['8⟰⟱',2,'',0],['8⟰⟱',3,'',0],['18⟰⟱',3,'1',1],
- ['8\u2060^(2)',6,'8⟰⟱',2],['8⟰12⟱',5,'8⟰1⟱',3],['⦅8¦2⦆',5,'⦅8¦⦆',3],['⦅8¦⦆',3,'',0],
+ ['8⟰2⟱',4,'8⟰⟱',2],['8⟰⟱',2,'⦅¦⦆',1],['8⟰⟱',3,'⦅¦⦆',1],['18⟰⟱',3,'⦅1¦⦆',2],
+ ['8\u2060^(2)',6,'8⟰⟱',2],['8⟰12⟱',5,'8⟰1⟱',3],['⦅8¦2⦆',5,'⦅8¦⦆',3],['⦅8¦⦆',3,'⦅¦⦆',1],['⦅¦⦆',1,'',0],['⦅¦⦆',2,'',0],['2+⦅6¦⦆',5,'2+⦅¦⦆',3],['2+⦅¦⦆',3,'2+',2],
  ['log(',4,'',0],['asin ',5,'',0],['RanInt(',7,'',0],['2log(',5,'2',1],
  ['«7¦3»',5,'«7¦»',3],['«7¦»',3,'«¦»',1],['«¦»',1,'',0],['⟨8⟩',3,'⟨⟩',1],['⟨⟩',1,'',0],
  ['⟨«7¦3»⟩',7,'⟨«7¦»⟩',4],['2+⦉⦊',4,'2+',2],['5⦃3⦄',4,'5⦃⦄',2],['5⦃⦄',2,'5',1],
  ['Ans',3,'',0],['2+sin ',6,'2+',2],['log(',2,'',0],['12 ',3,'1',1],['8⟰−1⟱',5,'8⟰−⟱',3]
 ])check('DEL '+JSON.stringify(raw)+' @ '+p,()=>assert.deepEqual(del(raw,p),{raw:w,cursor:c}));
 
+
+check('three-stage DEL of explicit and postfix power',()=>{for(const initial of ['⦅6¦3⦆','6⟰3⟱']){let x={raw:initial,cursor:initial.length};x=del(x.raw,x.cursor);assert.ok(x.raw.includes('6'));x=del(x.raw,x.cursor);assert.deepEqual(x,{raw:'⦅¦⦆',cursor:1});x=del(x.raw,x.cursor);assert.deepEqual(x,{raw:'',cursor:0});}});
 
 const navPretty=html.slice(html.indexOf('function prettySegments'),html.indexOf('function fitLCDRow'));
 const nav=new Function('state','SUPMARK',navPretty+'\n'+code+'\nreturn {stops:ceCursorStops,step:ceCursorStep,draw:ceStructuredHTML,pretty:prettySegments};')({decSep:','},'\u2060');
@@ -140,6 +142,7 @@ for(const [raw,p,d,w] of [
  ['sin 30+Ans',0,1,4],['sin 30+Ans',10,-1,7]
 ])check('cursor step '+raw+' '+p+' '+d,()=>assert.equal(nav.step(raw,p,d),w));
 check('rendered function labels share cursor units',()=>{assert.equal(nav.pretty('log(').length,1);assert.equal(nav.pretty('asin ').length,1);assert.equal(nav.pretty('Ans').length,1);assert.equal(nav.pretty('RanInt(').length,1);});
+check('empty power fields contain caret, with stable slot count',()=>{const raw='⦅¦⦆',inside='<span class="ce-slot"><span class="caret">|</span></span>',blank='<span class="ce-slot"></span>';assert.equal(nav.step(raw,1,1),2);assert.equal(nav.step(raw,2,-1),1);assert.ok(nav.draw(raw,1).includes(inside+'<sup class="ce-exp">'+blank));assert.ok(nav.draw(raw,2).includes(blank+'<sup class="ce-exp">'+inside));assert.ok(nav.draw('6⟰⟱',2).includes('<sup class="ce-exp">'+inside));});
 check('one caret per structured expression position',()=>{for(const raw of ['8⟰2⟱','«7¦3»','⟨log(2)⟩','2+⦅8¦2⦆'])for(const p of nav.stops(raw))assert.equal((nav.draw(raw,p).match(/class="caret"/g)||[]).length,1);});
 
 
