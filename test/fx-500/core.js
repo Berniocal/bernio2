@@ -12,7 +12,7 @@ function createFX500(){
  const clean=x=>{if(!Number.isFinite(x)||Math.abs(x)>=1e100)throw Error('-E-');return Math.abs(x)<1e-99?0:x;};
  function show(x){clearViews();s.value=clean(x);s.entry=String(s.value);s.fresh=true;}
  function reset(){s.entry='0';s.value=0;s.fresh=true;s.values=[];s.ops=[];s.error='';s.repeat=null;s.lastBinary=null;s.constant=null;s.hyp=false;s.chainFrac=false;s.percentBase=null;s.coordPending=null;s.coordPair=false;clearViews();}
- function apply(op,a,b){op=baseOp(op);if(op==='+')return a+b;if(op==='-')return a-b;if(op==='*')return a*b;if(op==='/')return a/b;if(op==='^')return a===0&&b<=0?NaN:a**b;if(op==='root')return a<0&&Number.isInteger(b)&&Math.abs(b%2)===1?-Math.pow(-a,1/b):Math.pow(a,1/b);throw Error('-E-');}
+ function apply(op,a,b){op=baseOp(op);if(op==='+')return a+b;if(op==='-')return a-b;if(op==='*')return a*b;if(op==='/')return a/b;if(op==='^')return a===0&&b<=0?NaN:a**b;if(op==='root'){if(b===0||a===0&&b<0)return NaN;if(a<0){const reciprocal=1/b,odd=x=>Number.isSafeInteger(x)&&Math.abs(x%2)===1;if(odd(b)||odd(reciprocal))return -Math.pow(-a,reciprocal);}return Math.pow(a,1/b);}throw Error('-E-');}
  function reduce(){const op=s.ops.pop(),b=s.values.pop(),a=s.values.pop();if(a===undefined||b===undefined||!rank[op])throw Error('-E-');const z=clean(apply(op,a,b));s.values.push(z);s.lastBinary={op:baseOp(op),b};return z;}
  function binary(op){if(s.pending&&s.ops.length&&rank[s.ops.at(-1)]){if(baseOp(s.ops.at(-1))===op&&s.ops.length===1){s.constant={op,a:s.values.at(-1)};s.ops=[];s.values=[];s.pending=false;s.fresh=true;return;}const prior=rank[s.ops.at(-1)];s.ops[s.ops.length-1]=prior===rank[op]?op:op+'@'+prior;return;}
  s.constant=null;if(s.partType==='frac'||s.view==='frac')s.chainFrac=true;
@@ -167,7 +167,7 @@ function displayNumber(x,s){
  };
  if(s.format==='SCI')return scientific(x,digits,true);
  if(s.format==='FIX'&&Math.abs(x)<1e10){
-   const f=x.toFixed(s.digits);
+   const [mant,exp='0']=Math.abs(x).toString().split('e');const shifted=Number(mant+'e'+(Number(exp)+s.digits));const rounded=Math.round(shifted)/10**s.digits;const f=(x<0?-rounded:rounded).toFixed(s.digits);
    if(f.replace(/[^0-9]/g,'').length<=precision)return f;
  }
  const y=Number(x.toPrecision(precision));
