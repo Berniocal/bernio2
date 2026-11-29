@@ -128,4 +128,8 @@ assert.ok(lcdMarkup('1E9').width===lcdMarkup('1E09').width);
 assert.equal(lcdMarkup(''),null);
 assert.equal(lcdMarkup('unsupported'),null);
 
-console.log('142 core and LCD checks passed');
+near(['2','-','-','8','='],6);
+near(['2','/','/','8','='],4);
+near(['2','+','3','*','+','4','='],9);
+near(['2','+','3','=','7','='],7);
+console.log('146 core and LCD checks passed');
