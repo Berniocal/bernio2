@@ -121,4 +121,11 @@ assert.equal(displayEntry(run(['mode','9','1','/','1','0','0','0','='])),'0.001'
 assert.equal(displayEntry(run(['1','exp','2','='])),'100');
 assert.equal(run(['mode','7','+']).notice,'Zadej počet číslic');
 assert.equal(run(['9','exp','9','9','*','9','=']).error,'-E-');
-console.log('114 core checks passed');
+const {lcdMarkup,lcdGlyph}=require('./lcd.js');
+for(const c of '0123456789EL-.┘°′″')assert.ok(lcdGlyph(c,0,0),c);
+for(const v of ['-1234567890','1.23E-9','1E99','2┘1┘3','12°3′4″','-E-','-L-'])assert.ok(lcdMarkup(v).svg.includes('<svg'),v);
+assert.ok(lcdMarkup('1E9').width===lcdMarkup('1E09').width);
+assert.equal(lcdMarkup(''),null);
+assert.equal(lcdMarkup('unsupported'),null);
+
+console.log('142 core and LCD checks passed');
