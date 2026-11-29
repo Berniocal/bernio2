@@ -1309,10 +1309,13 @@ if (toMs_ && now > toMs_){
     }
 
     // Identifikátor (přezdívka) – server je přísný na "input", tak to normalizujeme
-    let ident = (window.prompt && window.prompt('Zadej svou přezdívku:')) || '';
+    const privacyQR=Number(P.privacyVersion)===3;
+    if(privacyQR&&!/^[a-f0-9]{64}$/.test(String(P.joinToken||''))){alert('Neplatný QR kód.');return;}
+    let ident = (window.prompt && window.prompt(privacyQR?'Zadej číslo žáka od učitele (1–99):':'Zadej svou přezdívku:')) || '';
     ident = String(ident||'').trim();
     // povolíme běžné znaky a omezíme délku (kvůli validaci ve Workeru)
     ident = ident.replace(/\s+/g,' ').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,24);
+    if(privacyQR&&!/^(?:[1-9]|[1-9][0-9])$/.test(ident)){alert('Zadej přidělené číslo 1–99, nikoliv jméno.');return;}
     if (!ident){ alert('Bez přezdívky nelze pokračovat.'); return; }
 
     // Kontrolní potvrzení režimu (Android Připnutí aplikace / iOS Asistovaný přístup)
@@ -1329,7 +1332,8 @@ try{
     headers:{ 'Content-Type':'application/json' },
 body: JSON.stringify({
   code: normCode,
-  name: ident
+  name: ident,
+  ...(privacyQR?{joinToken:P.joinToken}:{})
 })
   });
 
