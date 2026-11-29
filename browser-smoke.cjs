@@ -1,7 +1,7 @@
 // Real browser/mobile test, intentionally independent from the production app.
 // Install Playwright in a local test environment. Serve the repository over HTTP.
 // node browser-smoke.cjs http://localhost:8000/
-// Add --offline to test the opt-in worker as well.
+// Add --offline to test the worker, --desktop for mouse input or --narrow for 320px touch input.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -9,11 +9,14 @@ const assert=require('node:assert/strict');
  const offline=process.argv.includes('--offline');
  if(offline)url.searchParams.set('offline','1');
  const browser=await chromium.launch({headless:true});
- const context=await browser.newContext({viewport:{width:393,height:873},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const desktop=process.argv.includes('--desktop');
+ const narrow=process.argv.includes('--narrow');
+ const context=await browser.newContext(desktop?{viewport:{width:1280,height:800},deviceScaleFactor:1,isMobile:false,hasTouch:false}:{viewport:narrow?{width:320,height:640}:{width:393,height:873},deviceScaleFactor:2,isMobile:true,hasTouch:true});
  const page=await context.newPage(),errors=[];
  page.on('pageerror',e=>errors.push(String(e)));
  let passed=0;
- const tap=sel=>page.locator(sel).tap();
+ const press=(el,options)=>desktop?el.click(options):el.tap(options);
+ const tap=sel=>press(page.locator(sel));
  const key=id=>tap('#'+id);
  const num=n=>n===0?key('btn0'):tap('button[data-ins="'+n+'"]');
  const op=t=>tap('button[data-ins="'+t+'"]');
@@ -25,7 +28,7 @@ const assert=require('node:assert/strict');
  const arrow=async(dir)=>{
   const el=page.locator('#btnDpad'),b=await el.boundingBox();
   const pos={left:[.12,.5],right:[.88,.5],up:[.5,.12],down:[.5,.88]}[dir];
-  await el.tap({position:{x:b.width*pos[0],y:b.height*pos[1]}});
+  await press(el,{position:{x:b.width*pos[0],y:b.height*pos[1]}});
  };
  const ans=()=>page.evaluate(()=>state.ans);
  const near=async n=>assert.ok(Math.abs((await ans())-n)<1e-8);
@@ -41,7 +44,7 @@ const assert=require('node:assert/strict');
    const geometry=()=>page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];};return {calc:rect('#calc'),display:rect('.display'),key:rect('#btnEq'),height:document.body.clientHeight,width:document.body.clientWidth};});
    const initial=await geometry();
    assert.ok(Math.abs(initial.calc[3]-initial.height)<=2);
-   assert.ok(Math.abs(initial.calc[2]-initial.width)<=2);
+   assert.ok(Math.abs(initial.calc[2]-Math.min(initial.width,440))<=2);
    await num(7);await key('btnFracKey');await num(3);await eq();
    const after=await geometry();
    for(const k of ['calc','display','key'])for(let i=0;i<4;i++)assert.ok(Math.abs(initial[k][i]-after[k][i])<1.5,k+' moved');
@@ -50,14 +53,18 @@ const assert=require('node:assert/strict');
   });
 
 
-  await check('key labels fit and unlabelled keys are vertically centered',async()=>{
+  await check('main labels and legends fit; paired keys share a vertical level',async()=>{
    const issues=await page.evaluate(()=>{const out=[];for(const row of document.querySelectorAll('.key-legends')){const b=row.getBoundingClientRect(),main=row.parentElement.querySelector('.main').getBoundingClientRect();for(const el of row.children){const l=el.getBoundingClientRect();if(l.right>b.right+.8||l.left<b.left-.8)out.push('legend overflow '+row.textContent);}if(b.bottom>main.top+.8)out.push('legend overlap '+row.textContent);const ls=[...row.children].map(el=>el.getBoundingClientRect());if(ls.length>1&&ls[0].right+1>ls[1].left)out.push('legend collision '+row.textContent);}
-   for(const id of ['btnSHIFT','btnALPHA','btnOn','btnPow2','btnAbs']){const el=document.getElementById(id),b=el.getBoundingClientRect(),m=el.querySelector('.main').getBoundingClientRect();if(Math.abs((m.top+m.bottom-b.top-b.bottom)/2)>1.5)out.push('not centered '+id);}return out;});assert.deepEqual(issues,[]);
+   for(const el of document.querySelectorAll('.key,.oval:not(.dpad)')){const b=el.getBoundingClientRect(),m=el.querySelector('.main');if(!m)continue;const r=m.getBoundingClientRect();if(r.left<b.left-.5||r.right>b.right+.5||m.scrollWidth>m.clientWidth+1||r.top<b.top-.5||r.bottom>b.bottom+.5)out.push('main overflow '+m.textContent);}
+   for(const [a,b] of [['btnPow2','btnPow'],['btnParL','btnParR'],['btnMODE','btnOn']]){const center=id=>{const r=document.getElementById(id).querySelector('.main').getBoundingClientRect();return (r.top+r.bottom)/2;};if(Math.abs(center(a)-center(b))>1.5)out.push('not aligned '+a+' '+b);}return out;});assert.deepEqual(issues,[]);
   });
 
   await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
   await check('natural fraction numerator then denominator',async()=>{await ac();await num(2);await key('btnFracKey');await num(3);await eq();await near(2/3);assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
   await check('S⇔D decimal and exact',async()=>{await key('btnSD');assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await key('btnSD');assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
+  await check('DMS toggle from negative exact division',async()=>{await ac();await key('btnNeg');await key('btnParL');await num(5);await op('÷');await num(6);await key('btnParR');await eq();await near(-5/6);await key('btnDMSsym');assert.match(await page.locator('#res').innerText(),/[-−]0°50′0″/);await key('btnDMSsym');assert.doesNotMatch(await page.locator('#res').innerText(),/[°′″]/);assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await near(-5/6);await key('btnDMSsym');assert.match(await page.locator('#res').innerText(),/[-−]0°50′0″/);});
+  await check('DMS with fractional seconds',async()=>{await ac();await num(1);await op('÷');await num(7);await eq();await key('btnDMSsym');assert.match(await page.locator('#res').innerText(),/0°8′34[.,]285714″/);await near(1/7);});
+  await check('cursor, DEL and negative numbers',async()=>{await ac();await num(1);await num(2);await num(4);await arrow('left');await tap('[data-act="del"]');await num(3);await eq();await near(134);});
   await check('multiple expressions',async()=>{await ac();await num(3);await op('+');await num(3);await key('btnALPHA');await key('btnPow3');await num(3);await op('×');await num(3);await eq();await near(6);assert.ok(await page.locator('#bDisp').isVisible());await eq();await near(9);assert.ok(!(await page.locator('#bDisp').isVisible()));});
   await check('line mode',async()=>{await setup();await num(1);await num(3);await ac();await num(4);await key('btnFracKey');await num(5);await op('+');await num(2);await key('btnFracKey');await num(3);await eq();await near(22/15);assert.equal((await page.locator('#res').innerText()).trim(),'22┘15');await setup();await num(1);await num(1);});
   await check('setup contrast and preservation after reset',async()=>{await setup();await arrow('up');await num(3);assert.ok((await page.locator('#ceMenu').innerText()).includes('Kontrast'));await arrow('right');await ac();const val=await page.evaluate(()=>JSON.parse(localStorage.getItem('bernio82.test.setup.v1')).contrast);await sh();await num(9);await num(1);await eq();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('bernio82.test.setup.v1')).contrast),val);});
