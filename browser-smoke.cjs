@@ -50,9 +50,9 @@ const assert=require('node:assert/strict');
   });
 
 
-  await check('key labels fit and unlabelled keys are vertically centered',async()=>{
+  await check('key labels fit and main labels share a row, except SHIFT/MODE',async()=>{
    const issues=await page.evaluate(()=>{const out=[];for(const row of document.querySelectorAll('.key-legends')){const b=row.getBoundingClientRect(),main=row.parentElement.querySelector('.main').getBoundingClientRect();for(const el of row.children){const l=el.getBoundingClientRect();if(l.right>b.right+.8||l.left<b.left-.8)out.push('legend overflow '+row.textContent);}if(b.bottom>main.top+.8)out.push('legend overlap '+row.textContent);const ls=[...row.children].map(el=>el.getBoundingClientRect());if(ls.length>1&&ls[0].right+1>ls[1].left)out.push('legend collision '+row.textContent);}
-   for(const id of ['btnSHIFT','btnALPHA','btnOn','btnPow2','btnAbs']){const el=document.getElementById(id),b=el.getBoundingClientRect(),m=el.querySelector('.main').getBoundingClientRect();if(Math.abs((m.top+m.bottom-b.top-b.bottom)/2)>1.5)out.push('not centered '+id);}return out;});assert.deepEqual(issues,[]);
+   for(const id of ['btnSHIFT','btnMODE']){const el=document.getElementById(id),b=el.getBoundingClientRect(),m=el.querySelector('.main').getBoundingClientRect();if(Math.abs((m.top+m.bottom-b.top-b.bottom)/2)>1.5)out.push('not centered '+id);}for(const sel of ['.topgrid .key','.botgrid .key']){const rows=new Map();for(const el of document.querySelectorAll(sel)){const b=el.getBoundingClientRect(),m=el.querySelector('.main').getBoundingClientRect(),k=Math.round(b.top);const center=(m.top+m.bottom)/2;if(rows.has(k)&&Math.abs(center-rows.get(k))>1.5)out.push('misaligned '+el.textContent);else rows.set(k,center);}}return out;});assert.deepEqual(issues,[]);
   });
 
   await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
