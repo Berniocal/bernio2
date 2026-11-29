@@ -59,6 +59,20 @@ const assert=require('node:assert/strict');
    for(const [a,b] of [['btnPow2','btnPow'],['btnParL','btnParR'],['btnMODE','btnOn']]){const center=id=>{const r=document.getElementById(id).querySelector('.main').getBoundingClientRect();return (r.top+r.bottom)/2;};if(Math.abs(center(a)-center(b))>1.5)out.push('not aligned '+a+' '+b);}return out;});assert.deepEqual(issues,[]);
   });
 
+  await check('power cursor inside slots and three-stage DEL',async()=>{
+   const del=()=>tap('[data-act="del"]');
+   const slotCaret=()=>page.locator('#expr .ce-slot > .caret');
+   const inSlot=async()=>{assert.equal(await slotCaret().count(),1);assert.ok(await slotCaret().evaluate(c=>{const a=c.getBoundingClientRect(),b=c.parentElement.getBoundingClientRect();return a.left>=b.left-.5&&a.right<=b.right+.5&&a.top>=b.top-.5&&a.bottom<=b.bottom+.5;}));};
+   await ac();await key('btnPow');assert.equal(await page.locator('#expr .ce-slot').count(),2);await inSlot();
+   await arrow('right');await inSlot();assert.equal(await page.locator('#expr sup .ce-slot > .caret').count(),1);
+   await arrow('left');await inSlot();await num(6);await arrow('right');await num(3);await del();
+   assert.equal(await page.locator('#expr .ce-slot').count(),1);await inSlot();await del();
+   assert.equal(await page.locator('#expr .ce-slot').count(),2);await inSlot();await del();
+   assert.equal(await page.locator('#expr .ce-power').count(),0);
+   await ac();await num(6);await key('btnPow');await num(3);await del();await del();
+   assert.equal(await page.locator('#expr .ce-slot').count(),2);await inSlot();await del();
+   assert.equal(await page.locator('#expr .ce-power').count(),0);
+  });
   await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
   await check('natural fraction numerator then denominator',async()=>{await ac();await num(2);await key('btnFracKey');await num(3);await eq();await near(2/3);assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
   await check('S⇔D decimal and exact',async()=>{await key('btnSD');assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await key('btnSD');assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
