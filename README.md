@@ -157,3 +157,7 @@ Před nasazením pro ostré zkoušky je nutné provést tento end-to-end test. D
 ## Bernio 2 – zveřejnění v rozcestníku
 
 Na žádost uživatele odstraněny oba horní nápisy, zvětšeno písmo vstupu a výsledku, zmenšeny minimální výšky řádků a doplněno přizpůsobení výšce složitějšího výrazu. Název stránky i manifestu Bernio 2; aktualizována izolovaná cache. Rozcestník bernio.cz: Matematika → společné nástroje, vedle původního Bernio (commit 7551272 v Berniocal.github.io). URL kalkulačky zůstává stejná. Regresní sada 146/146; vizuální výsledek na telefonu a nasazení nebyly nezávisle ověřeny.
+
+## Pevný displej a celá výška telefonu
+
+Rozložení používá plnou dostupnou výšku viewportu a pevný podíl 26 % pro LCD (29 % na nízkých obrazovkách); oba LCD řádky mají vyhrazenou stejnou výšku. Klávesnice vyplní zbytek. Odstraněno škálování kalkulačky při změně výrazu. Běžné zlomky používají velké písmo, u hlubokého vnoření se zmenší pouze dotčený řádek a dlouhé výrazy lze posouvat. 146/146 výpočetních a 28/28 simulovaných zkouškových kontrol prošlo; 4 simulované kontroly přizpůsobení písma prošly. Přidán skutečný browser test geometrie, zatím nespuštěn. Commit 0d1def9. PWA cache zvýšena.
