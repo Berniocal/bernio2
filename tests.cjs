@@ -147,4 +147,5 @@ check('exact square root has radical bar',()=>{const v=run('sqrt(8)').exact;asse
 check('exact fraction radical bars cover full radicands only',()=>{const v=run('(sqrt(8)+3)/(3+sqrt(5))').exact;const h=editor.ceExactHTML(v,false);assert.equal(v.numerator,'−2√10−3√5+6√2+9');assert.equal((h.match(/ce-result-root/g)||[]).length,3);assert.ok(h.includes('√<span>10</span></span>−3'));assert.ok(h.includes('√<span>2</span></span>+9'));assert.ok(h.includes('class="ce-d">4</span>'));});
 check('plain rational output unchanged',()=>assert.equal(editor.ceExactHTML(run('7/3').exact,false),'<span class="ce-frac"><span class="ce-n">7</span><span class="ce-d">3</span></span>'));
 
+check('log base key has both slots',()=>assert.ok(html.includes('log<sub class="log-base-slot">□</sub><span class="log-arg-slot">□</span>')));
 console.log(passed+' regression checks passed; no browser test performed.');
