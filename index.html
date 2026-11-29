@@ -1866,7 +1866,7 @@ function ceBrowseHistory(d){
 function ceReplayCursor(d){
  state.ceMulti=null;
  if(!state.resultShown)return false;
- state.resultShown=false;state.editAfterResult=true;state.cursor=d<0?state.raw.length:0;state.shift=false;render();return true;
+ state.resultShown=false;state.editAfterResult=true;state.cursor=d<0?state.raw.length:(ceCursorStops(state.raw)[0]??0);state.shift=false;render();return true;
 }
 
 function clearForNewEntry(){
@@ -3179,10 +3179,25 @@ function ceCursorStops(raw){
  return [...stops].sort((a,b)=>a-b);
 }
 function ceCursorStep(raw,cursor,step){
- const stops=ceCursorStops(raw);
- if(step<0){for(let i=stops.length-1;i>=0;i--)if(stops[i]<cursor)return stops[i];return stops[0]??0;}
- if(step>0){for(const p of stops)if(p>cursor)return p;return stops.at(-1)??0;}
- return cursor;
+ const stops=ceCursorStops(raw),ranges=ceFracRanges(raw);
+ const next=(p,d)=>{
+   if(d<0){for(let i=stops.length-1;i>=0;i--)if(stops[i]<p)return stops[i];}
+   else{for(const t of stops)if(t>p)return t;}
+   return p;
+ };
+ if(!step)return cursor;
+ // Enter a populated field from outside by crossing its first/last unit,
+ // rather than spending a press merely stepping over an invisible delimiter.
+ // The inner end is still accessible from within the field; the outside
+ // position is retained for inserting an operator after the entire template.
+ if(step<0){
+   const f=ranges.find(t=>t.end+1===cursor);
+   if(f){const [a,b]=f.parts.at(-1);if(b>a){const p=next(b,-1);if(p>=a&&p<b)return p;}}
+ }else{
+   const f=ranges.find(t=>t.start===cursor);
+   if(f&&['⟰','⦅','⟦'].includes(f.kind)){const [a,b]=f.parts[0];if(b>a){const p=next(a,1);if(p<=b&&p>a)return p;}}
+ }
+ return next(cursor,step);
 }
 function ceFracRanges(raw){
  const stack=[],ranges=[];
