@@ -374,7 +374,11 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 #btnOn .main{font-size:.92em}
 #btnPow .main sup{line-height:0}
 @media(max-height:560px){.topgrid,.botgrid{--label-band:clamp(7px,1.9dvh,10px)}.topgrid .key,.topgrid #btnMODE,.topgrid #btnOn,.botgrid .key{row-gap:1px}}
-</style><style>.ce-result-root{vertical-align:baseline;white-space:nowrap;line-height:1.04}.ce-result-root>span{border-top:.055em solid currentColor;padding:.035em .035em 0;line-height:1}</style><style>#btnLogBase .main{font-size:.84em;white-space:nowrap}#btnLogBase .log-base-slot{font-size:.56em;vertical-align:-.35em;line-height:0;margin-left:.02em}#btnLogBase .log-arg-slot{font-size:.8em;margin-left:.04em}</style></head>
+</style><style>.ce-result-root{vertical-align:baseline;white-space:nowrap;line-height:1.04}.ce-result-root>span{border-top:.055em solid currentColor;padding:.035em .035em 0;line-height:1}</style><style>#btnLogBase .main{font-size:.84em;white-space:nowrap}#btnLogBase .log-base-slot{font-size:.56em;vertical-align:-.35em;line-height:0;margin-left:.02em}#btnLogBase .log-arg-slot{font-size:.8em;margin-left:.04em}</style><style id="bernio2-slot-caret">
+/* An empty field keeps its outline visible; only the caret inside it blinks. */
+.ce-slot{position:relative}
+.ce-slot>.caret,.ce-overwrite .ce-slot>.caret{position:absolute;display:block;left:50%;top:12%;width:0;height:76%;font-size:0;line-height:0;border-left:1.5px solid currentColor;background:none;opacity:1;transform:translateX(-50%)}
+</style></head>
 <body>
 <div class="calc" id="calc">
   <!-- DISPLEJ -->
@@ -3241,7 +3245,7 @@ function ceStructuredHTML(raw,cursor){
  const ranges=ceFracRanges(raw),starts=new Map(ranges.map(r=>[r.start,r]));
  const caret='<span class="caret">|</span>',slot='<span class="ce-slot"></span>';
  function plain(start,end){
-   if(start===end)return (cursor===start?caret:'')+slot;
+   if(start===end)return cursor===start?'<span class="ce-slot">'+caret+'</span>':slot;
    const segs=prettySegments(raw.slice(start,end));let p=start,out='',placed=false;
    for(const seg of segs){if(!placed&&cursor>=p&&cursor<p+seg.len){out+=caret;placed=true;}out+=seg.html;p+=seg.len;}
    if(cursor===end&&!placed)out+=caret;return out;
@@ -3361,7 +3365,6 @@ function ceDeleteStep(raw,cursor){
    if(pos>0){
      const result=ceDeleteStep(parts[j],pos);
      parts[j]=result.raw;
-     if(f.kind==='⦅'&&parts.every(p=>!p))return cut(f.start,f.end+1);
      const [end]=CE_TEMPLATES[f.kind];
      const replacement=f.kind+parts.join('¦')+end;
      const p=f.start+1+parts.slice(0,j).reduce((n,t)=>n+t.length+1,0)+result.cursor;
@@ -3369,8 +3372,13 @@ function ceDeleteStep(raw,cursor){
    }
    if(parts.every(p=>!p)){
      if(f.kind==='⟰'){
-       // An empty postfix exponent belongs to its base. The next DEL
-       // removes the preceding visible unit and the empty exponent together.
+       // Preserve the two-field power when its base is deleted.
+       const base=ceAtomSpan(raw,f.start,-1);
+       if(base){
+         const [a,b]=base,oldBase=raw.slice(a,b),left=ceDeleteStep(oldBase,oldBase.length);
+         return {raw:raw.slice(0,a)+'⦅'+left.raw+'¦⦆'+raw.slice(f.end+1),cursor:a+1+left.cursor};
+       }
+       // Fallback for legacy notation without a recognised base atom.
        const left=ceDeleteStep(raw.slice(0,f.start),f.start);
        return {raw:left.raw+raw.slice(f.end+1),cursor:left.cursor};
      }
@@ -3379,7 +3387,7 @@ function ceDeleteStep(raw,cursor){
    // At the left edge of a filled field: unwrap only if no other field
    // would be lost; otherwise preserve the complete expression.
    const nonempty=parts.filter(Boolean);
-   if(nonempty.length===1&&f.kind!=='⟰'&&f.kind!=='⦃'){
+   if(nonempty.length===1&&f.kind!=='⟰'&&f.kind!=='⦃'&&f.kind!=='⦅'){
      return {raw:raw.slice(0,f.start)+nonempty[0]+raw.slice(f.end+1),cursor:f.start};
    }
    if(f.start>0){
