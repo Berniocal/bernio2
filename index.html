@@ -364,6 +364,16 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 .key .main,.oval .main{max-width:100%;white-space:nowrap;line-height:1.05;align-self:center;justify-self:center}
 #btnSHIFT .main,#btnALPHA .main{font-size:.92em}
 @media(max-height:560px){.topgrid .key,.topgrid .oval:not(.dpad),.botgrid .key{padding:1px 3px;font-size:clamp(10px,3.8dvh,19px)}.key-legends,.botgrid .key-legends{font-size:clamp(6px,1.7dvh,9px);gap:2px}.topgrid .key:has(.key-legends),.topgrid .oval:has(.key-legends),.botgrid .key:has(.key-legends){row-gap:1px}}
+
+/* Reserve a shared legend band for all ordinary keys, even without secondary labels. */
+.topgrid,.botgrid{--label-band:clamp(10px,3.15vw,14px)}
+.topgrid .key,.topgrid #btnMODE,.topgrid #btnOn,.botgrid .key{display:grid;grid-template-rows:var(--label-band) minmax(0,1fr);justify-items:center;align-items:center;justify-content:stretch;row-gap:2px}
+.topgrid .key .main,.topgrid #btnMODE .main,.topgrid #btnOn .main,.botgrid .key .main{grid-row:2}
+.topgrid .key:has(.key-legends),.topgrid #btnMODE,.botgrid .key:has(.key-legends){grid-template-rows:var(--label-band) minmax(0,1fr)}
+#btnSHIFT .main,#btnALPHA .main,#btnMODE .main{font-size:.76em}
+#btnOn .main{font-size:.92em}
+#btnPow .main sup{line-height:0}
+@media(max-height:560px){.topgrid,.botgrid{--label-band:clamp(7px,1.9dvh,10px)}.topgrid .key,.topgrid #btnMODE,.topgrid #btnOn,.botgrid .key{row-gap:1px}}
 </style><style>.ce-result-root{vertical-align:baseline;white-space:nowrap;line-height:1.04}.ce-result-root>span{border-top:.055em solid currentColor;padding:.035em .035em 0;line-height:1}</style><style>#btnLogBase .main{font-size:.84em;white-space:nowrap}#btnLogBase .log-base-slot{font-size:.56em;vertical-align:-.35em;line-height:0;margin-left:.02em}#btnLogBase .log-arg-slot{font-size:.8em;margin-left:.04em}</style></head>
 <body>
 <div class="calc" id="calc">
@@ -549,6 +559,19 @@ function fitToViewport(){
   fitLCDText();fitKeyLabels();
 }
 function fitKeyLabels(){
+ for(const main of document.querySelectorAll('.key .main,.oval .main')){
+   main.style.fontSize='';
+   const key=main.parentElement, css=getComputedStyle(key);
+   const available=key.clientWidth-parseFloat(css.paddingLeft)-parseFloat(css.paddingRight);
+   if(available<=0)continue;
+   for(let i=0;i<5;i++){
+     const width=Math.max(main.scrollWidth,main.getBoundingClientRect().width);
+     if(width<=available+.2)break;
+     const current=parseFloat(getComputedStyle(main).fontSize);
+     const next=Math.max(6,Math.floor(current*available/width*10)/10-.1);
+     if(next>=current)break;main.style.fontSize=next+'px';
+   }
+ }
  for(const row of document.querySelectorAll('.key-legends')){
    row.style.fontSize='';const base=parseFloat(getComputedStyle(row).fontSize);
    if(!row.clientWidth||!Number.isFinite(base))continue;
@@ -2391,7 +2414,9 @@ onPD(qs('#btnDMSsym'),()=>{
   if (wantsAlphaCapture()){ handleAlphaVar('B'); return; }
   // Pokud je zobrazen výsledek a nezačali jsme editovat, přepínej DMS <-> desetinný
   if(state.resultShown && !state.editAfterResult){
+    if(state.lastRes?.type!=='num')return;
     state.dmsDisplay = !state.dmsDisplay;
+    state.frac=false;state.eng=false;state.ceFactor=false;
     updateResultView();
     return;
   }
@@ -4100,7 +4125,7 @@ function degToDMS(x){
   return applyDecSepToStr(out);
 }
 
-function dmsToDeg(d,m,s){ const sign=d<0?-1:1; d=Math.abs(d); return sign*(d+m/60+s/3600); }
+function dmsToDeg(d,m,s){ const sign=d<0||Object.is(d,-0)?-1:1; d=Math.abs(d); return sign*(d+m/60+s/3600); }
 // ===== MĚŘENÍ, ZDA SE TEXT VEJDE NA ŘÁDEK VÝSLEDKU =====
 let __measureSpan = null;
 function fitsResultLine(text){
@@ -4245,6 +4270,7 @@ function updateResultView(){
 
   if (state.lastRes.type === 'num'){
     // 1) Zformátuj podle zvoleného režimu (Norm/Fix/Sci/…)
+    if(state.dmsDisplay){state.resultStr=degToDMS(state.lastRes.v);state.resultShown=true;render();return;}
     if(state.ceFactor){state.resultStr=cePrimeFactors(state.lastRes.v);state.resultShown=true;render();return;}
     if(state.frac&&state.ceExact&&(!state.ceLine||!state.ceExact.radical)&&Math.abs(state.ceExact.approx-state.lastRes.v)<1e-8*Math.max(1,Math.abs(state.lastRes.v))){
       state.resultStr=ceExactHTML(state.ceExact,state.fracMixed);state.resultShown=true;render();return;
