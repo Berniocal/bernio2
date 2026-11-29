@@ -1,25 +1,32 @@
 /* Bernio 3 – first implementation pass. Pure calculator state, no browser or network dependencies. */
 function createFX500(){
- const s={on:true,mode:'COMP',angle:'DEG',shift:false,select:false,format:'NORM',norm:1,digits:0,entry:'0',fresh:true,value:0,values:[],ops:[],memory:0,error:'',notice:'',repeat:null,lastBinary:null};
+ const s={on:true,mode:'COMP',angle:'DEG',shift:false,select:false,format:'NORM',norm:1,digits:0,entry:'0',fresh:true,value:0,values:[],ops:[],memory:0,error:'',notice:'',repeat:null,lastBinary:null,pending:false,constant:null,hyp:false,parts:null,partType:null,view:null,improper:false,engExp:null,other:0,chainFrac:false};
  const rank={'+':1,'-':1,'*':2,'/':2,'^':3,'root':3};
- const read=()=>Number(s.entry);
+ function read(){if(!s.parts)return Number(s.entry.replace(/e[+-]?$/,'e0'));const p=s.parts.map(Number);if(s.parts.some(x=>x===''))throw Error('-E-');if(s.partType==='frac'){const d=p.at(-1);if(!d)throw Error('-E-');return p.length===2?p[0]/d:Math.sign(p[0]||1)*(Math.abs(p[0])+p[1]/d);}return (s.parts[0].startsWith('-')?-1:1)*(Math.abs(p[0])+(p[1]||0)/60+(p[2]||0)/3600);}
+ function clearViews(){s.parts=null;s.partType=null;s.view=null;s.engExp=null;}
+ function angleFactor(){return s.angle==='DEG'?Math.PI/180:s.angle==='GRA'?Math.PI/200:1;}
+ function roundShown(x){return Number(displayNumber(x,s).replace('E','e'));}
  const clean=x=>{if(!Number.isFinite(x)||Math.abs(x)>=1e100)throw Error('-E-');return Math.abs(x)<1e-99?0:x;};
- function show(x){s.value=clean(x);s.entry=String(s.value);s.fresh=true;}
- function reset(){s.entry='0';s.value=0;s.fresh=true;s.values=[];s.ops=[];s.error='';s.repeat=null;s.lastBinary=null;}
+ function show(x){clearViews();s.value=clean(x);s.entry=String(s.value);s.fresh=true;}
+ function reset(){s.entry='0';s.value=0;s.fresh=true;s.values=[];s.ops=[];s.error='';s.repeat=null;s.lastBinary=null;s.constant=null;s.hyp=false;s.chainFrac=false;clearViews();}
  function apply(op,a,b){if(op==='+')return a+b;if(op==='-')return a-b;if(op==='*')return a*b;if(op==='/')return a/b;if(op==='^')return a**b;if(op==='root')return a<0&&Number.isInteger(b)&&Math.abs(b%2)===1?-Math.pow(-a,1/b):Math.pow(a,1/b);throw Error('-E-');}
  function reduce(){const op=s.ops.pop(),b=s.values.pop(),a=s.values.pop();if(a===undefined||b===undefined||!rank[op])throw Error('-E-');const z=clean(apply(op,a,b));s.values.push(z);s.lastBinary={op,b};return z;}
- function binary(op){if(s.fresh&&s.ops.length&&rank[s.ops.at(-1)]&&s.values.length>s.ops.filter(x=>x==='(').length&&s.pending){s.ops[s.ops.length-1]=op;return;}
+ function binary(op){if(s.pending&&s.ops.length&&rank[s.ops.at(-1)]){if(s.ops.at(-1)===op&&s.ops.length===1){s.constant={op,a:s.values.at(-1)};s.ops=[];s.values=[];s.pending=false;s.fresh=true;return;}s.ops[s.ops.length-1]=op;return;}
+ s.constant=null;if(s.ops.length>=6)throw Error('-L-');if(s.partType==='frac'||s.view==='frac')s.chainFrac=true;
  const x=read();if(!Number.isFinite(x))throw Error('-E-');
  s.values.push(x);
  while(rank[s.ops.at(-1)]&&(rank[s.ops.at(-1)]>rank[op]||rank[s.ops.at(-1)]===rank[op]&&op!=='^'&&op!=='root'))reduce();
  s.ops.push(op);show(s.values.at(-1));s.pending=true;s.repeat=null;
  }
- function enterDigit(k){if(s.fresh){s.entry=k==='.'?'0.':k;s.fresh=false;}else if(k==='.'&&!s.entry.includes('.')&&!s.entry.includes('e'))s.entry+='.';else if(k!=='.'){if(s.entry.includes('e')){if(!/e[+-]?\d{2}$/.test(s.entry))s.entry+=k;}else if(s.entry.replace(/[^0-9]/g,'').length<10)s.entry=s.entry==='0'?k:s.entry+k;}s.pending=false;}
+ function enterDigit(k){if(s.parts){const i=s.parts.length-1,p=s.parts;if(s.fresh){p[i]=k==='.'?'0.':k;s.fresh=false;}else if(k!=='.'||!p[i].includes('.')){if(p[i].length<10)p[i]+=k;}s.pending=false;return;}if(s.fresh)clearViews();if(s.fresh){s.entry=k==='.'?'0.':k;s.fresh=false;}else if(k==='.'&&!s.entry.includes('.')&&!s.entry.includes('e'))s.entry+='.';else if(k!=='.'){if(s.entry.includes('e')){if(!/e[+-]?\d{2}$/.test(s.entry))s.entry+=k;}else if(s.entry.replace(/[^0-9]/g,'').length<10)s.entry=s.entry==='0'?k:s.entry+k;}s.pending=false;}
  function unary(k,shift){
- const x=read(),toRad=s.angle==='DEG'?Math.PI/180:s.angle==='GRA'?Math.PI/200:1;
+ const x=read(),toRad=angleFactor();
+ if(['sin','cos','tan'].includes(k)&&s.hyp){s.hyp=false;show(Math[(shift?'a':'')+k+'h'](x));s.pending=false;return true;}
+ s.hyp=false;
+ if(k==='tan'&&!shift&&Math.abs(Math.cos(x*toRad))<1e-14)throw Error('-E-');
  const f={sqrt:shift?z=>z*z:Math.sqrt,log:shift?z=>10**z:Math.log10,ln:shift?Math.exp:Math.log,sin:shift?z=>Math.asin(z)/toRad:z=>Math.sin(z*toRad),cos:shift?z=>Math.acos(z)/toRad:z=>Math.cos(z*toRad),tan:shift?z=>Math.atan(z)/toRad:z=>Math.tan(z*toRad),neg:shift?Math.cbrt:z=>-z,min:shift?z=>1/z:z=>z,mr:shift?z=>{if(z<0||!Number.isInteger(z)||z>69)throw Error('-E-');let r=1;for(let i=2;i<=z;i++)r*=i;return r;}:()=>s.memory};
  if(k==='min'&&!shift){s.memory=x;show(x);s.pending=false;return;}
- if(!f[k])return false;show(f[k](x));s.pending=false;return true;
+ if(!f[k])return false;let z=f[k](x);if(['sin','cos','tan'].includes(k)&&!shift&&Math.abs(z)<1e-15)z=0;show(z);s.pending=false;return true;
  }
  function mode(k){s.select=false;if(k==='0'){reset();s.mode='COMP';s.pending=false;}
  else if(['4','5','6'].includes(k))s.angle={4:'DEG',5:'RAD',6:'GRA'}[k];
@@ -39,26 +46,63 @@ function createFX500(){
  if(s.select){mode(k);return;}
  const sh=s.shift;s.shift=false;
  try{
- if(k==='c'){s.entry='0';s.fresh=true;s.pending=false;return;}
- if(sh&&k==='0'){show(Number(displayNumber(read(),s).replace('E','e')));return;}
+ if(k==='c'){clearViews();s.entry='0';s.fresh=true;s.pending=false;return;}
+ if(sh&&k==='0'){show(roundShown(read()));s.pending=false;return;}
  if(sh&&k==='.') {show(Math.floor(Math.random()*1000)/1000);s.pending=false;return;}
  if(/^\d$/.test(k)||k==='.'){enterDigit(k);return;}
- if(k==='exp'){if(s.fresh||s.entry==='0'){show(Math.PI);s.pending=false;}else if(!s.entry.includes('e'))s.entry+='e';return;}
+ if(k==='exp'){if(sh){show(Math.PI);s.pending=false;return;}if(s.fresh){clearViews();s.entry='1';s.fresh=false;}if(!s.entry.includes('e'))s.entry=(s.entry==='0'?'1':s.entry)+'e';s.pending=false;return;}
  if(k==='neg'&&!sh&&s.entry.includes('e')&&!s.fresh){s.entry=s.entry.replace(/e(-?)(\d*)$/,(_,m,d)=>'e'+(m?'':'-')+d);return;}
- if(k==='neg'&&!sh){s.entry=s.entry.startsWith('-')?s.entry.slice(1):'-'+s.entry;s.pending=false;return;}
+ if(k==='neg'&&!sh){if(s.parts)s.parts[0]=s.parts[0].startsWith('-')?s.parts[0].slice(1):'-'+s.parts[0];else s.entry=s.entry.startsWith('-')?s.entry.slice(1):'-'+s.entry;s.pending=false;return;}
+ if(k==='hyp'){s.hyp=true;if(sh)s.shift=true;return;}
+ if(k==='frac'){
+   if(sh){const v=read(),improper=!s.improper;show(v);s.view='frac';s.improper=improper;return;}
+   if(s.fresh&&!s.parts&&s.view==='frac'){show(read());return;}
+   if(s.fresh&&!s.parts&&!Number.isInteger(read())){show(read());s.view='frac';return;}
+   if(!s.parts){s.parts=[s.entry,''];s.partType='frac';s.fresh=true;}
+   else if(s.partType==='frac'&&s.parts.length<3&&s.parts.at(-1)!==''){s.parts.push('');s.fresh=true;}
+   s.pending=false;return;
+ }
+ if(k==='dms'){
+   if(sh||s.fresh&&!s.parts){const v=read();show(v);s.view=sh?null:'dms';return;}
+   if(!s.parts){s.parts=[s.entry,''];s.partType='dms';}
+   else if(s.partType==='dms'&&s.parts.length<3&&s.parts.at(-1)!=='')s.parts.push('');
+   else {const v=read();show(v);s.view='dms';return;}
+   s.fresh=true;s.pending=false;return;
+ }
+ if(k==='eng'){const v=read(),base=v===0?0:Math.floor(Math.log10(Math.abs(v))/3)*3,prev=s.engExp;show(v);s.engExp=Math.max(-99,Math.min(99,prev===null?base+(sh?3:0):prev+(sh?3:-3)));return;}
+ if(sh&&k===')'){const x=read();show(s.memory);s.memory=x;s.pending=false;return;}
+ if(sh&&k==='('){const x=read();if(s.values.length){const y=s.values.at(-1);s.values[s.values.length-1]=x;show(y);}else{const y=s.other;show(y);s.other=x;}s.pending=false;return;}
  if(['+','-','*','/'].includes(k)){if(sh&&(k==='+'||k==='-')){s.notice='Převod souřadnic – plánovaná etapa';return;}binary(sh&&k==='*'?'^':sh&&k==='/'?'root':k);return;}
- if(k==='('&&!sh){s.ops.push('(');s.fresh=true;s.pending=true;return;}
+ if(k==='('&&!sh){if(s.ops.length>=6)throw Error('-L-');s.ops.push('(');s.fresh=true;s.pending=true;return;}
  if(k===')'&&!sh){s.values.push(read());while(s.ops.length&&s.ops.at(-1)!=='(')reduce();if(s.ops.pop()!=='(')throw Error('-E-');show(s.values.pop());s.pending=false;return;}
- if(k==='='&&!sh){if(!s.ops.length&&s.repeat){show(apply(s.repeat.op,read(),s.repeat.b));return;}
- if(!s.ops.length)return;
- s.values.push(read());while(s.ops.length){if(s.ops.at(-1)==='(')throw Error('-E-');reduce();}
- show(s.values.pop());s.repeat=s.lastBinary;s.pending=false;return;}
+ if(k==='='&&sh){const b=read();if(!s.ops.length){show(b/100);return;}const op=s.ops.at(-1),a=s.values.at(-1);if(!['+','-','*','/'].includes(op)||s.ops.length!==1)throw Error('-E-');const z=op==='/'?a/b*100:op==='*'?a*b/100:op==='+'?a*(1+b/100):a*(1-b/100);s.ops.pop();s.values.pop();show(z);s.pending=false;return;}
+ if(k==='='&&!sh){if(s.constant){const {a,op}=s.constant;show(apply(op,a,read()));s.pending=false;return;}if(!s.ops.length&&s.repeat){show(apply(s.repeat.op,read(),s.repeat.b));return;}
+ if(!s.ops.length){if(s.parts){const type=s.partType,x=read();show(x);s.view=type;}return;}
+ const frac=s.chainFrac||s.partType==='frac'||s.view==='frac';s.values.push(read());while(s.ops.length){if(s.ops.at(-1)==='(')throw Error('-E-');reduce();}
+ show(s.values.pop());s.view=frac?'frac':null;s.chainFrac=false;s.repeat=s.lastBinary;s.pending=false;return;}
  if(k==='mplus'){s.memory=clean(s.memory+(sh?-1:1)*read());s.fresh=true;return;}
  if(unary(k,sh))return;
  s.notice='Tato funkce bude doplněna v další etapě.';
- }catch(_){s.error='-E-';s.ops=[];s.values=[];s.pending=false;}
+ }catch(_){s.error=_.message==='-L-'?'-L-':'-E-';s.ops=[];s.values=[];s.pending=false;}
  }
  return {s,press};
+}
+function fractionDisplay(x,improper=false){
+ if(!Number.isFinite(x))return null;const sign=x<0?'−':'',v=Math.abs(x);
+ let h0=0,h1=1,k0=1,k1=0,r=v;
+ for(let i=0;i<32;i++){const a=Math.floor(r),h=a*h1+h0,k=a*k1+k0;if(k>999999||!Number.isSafeInteger(h))break;h0=h1;h1=h;k0=k1;k1=k;if(Math.abs(v-h/k)<1e-12||r===a)break;r=1/(r-a);}
+ if(!k1||Math.abs(v-h1/k1)>1e-10)return null;
+ const w=Math.floor(h1/k1),n=h1%k1,str=k1===1?String(h1):!improper&&w?w+'┘'+n+'┘'+k1:h1+'┘'+k1;
+ return str.length+(sign?1:0)<=10?sign+str:null;
+}
+function displayEntry(s){
+ if(s.error)return s.error;
+ if(s.parts)return s.partType==='frac'?s.parts.join('┘'):s.parts.map((x,i)=>x+['°','′','″'][i]).join('');
+ const x=Number(s.entry);
+ if(s.view==='dms'&&Number.isFinite(x)){let total=Math.round(Math.abs(x)*3600*1e6)/1e6,d=Math.floor(total/3600),m=Math.floor((total-d*3600)/60),sec=Number((total-d*3600-m*60).toFixed(6));return (x<0?'−':'')+d+'°'+m+'′'+sec+'″';}
+ if(s.view==='frac'){const f=fractionDisplay(x,s.improper);if(f!==null)return f;}
+ if(s.engExp!==null)return Number((x/10**s.engExp).toPrecision(10))+'E'+String(s.engExp);
+ return s.fresh?displayNumber(x,s):s.entry.replace('e','E');
 }
 function displayNumber(x,s){
  if(!Number.isFinite(x))return '-E-';
@@ -67,4 +111,4 @@ function displayNumber(x,s){
  if(s.format==='SCI'||Math.abs(x)>=1e10||Math.abs(x)<(s.norm===1?.01:1e-9))return x.toExponential(s.format==='SCI'?Math.max(1,s.digits||10)-1:9).replace(/(\.\d*?[1-9])0+e/,'$1e').replace(/\.0+e/,'e').replace('e+','E').replace('e','E');
  return String(Number(x.toPrecision(10)));
 }
-if(typeof module!=='undefined')module.exports={createFX500,displayNumber};
+if(typeof module!=='undefined')module.exports={createFX500,displayNumber,displayEntry,fractionDisplay};
