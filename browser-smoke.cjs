@@ -49,6 +49,12 @@ const assert=require('node:assert/strict');
    for(const k of ['calc','display','key'])for(let i=0;i<4;i++)assert.ok(Math.abs(initial[k][i]-cleared[k][i])<1.5,k+' moved on AC');
   });
 
+
+  await check('key labels fit and unlabelled keys are vertically centered',async()=>{
+   const issues=await page.evaluate(()=>{const out=[];for(const row of document.querySelectorAll('.key-legends')){const b=row.getBoundingClientRect(),main=row.parentElement.querySelector('.main').getBoundingClientRect();for(const el of row.children){const l=el.getBoundingClientRect();if(l.right>b.right+.8||l.left<b.left-.8)out.push('legend overflow '+row.textContent);}if(b.bottom>main.top+.8)out.push('legend overlap '+row.textContent);const ls=[...row.children].map(el=>el.getBoundingClientRect());if(ls.length>1&&ls[0].right+1>ls[1].left)out.push('legend collision '+row.textContent);}
+   for(const id of ['btnSHIFT','btnALPHA','btnOn','btnPow2','btnAbs']){const el=document.getElementById(id),b=el.getBoundingClientRect(),m=el.querySelector('.main').getBoundingClientRect();if(Math.abs((m.top+m.bottom-b.top-b.bottom)/2)>1.5)out.push('not centered '+id);}return out;});assert.deepEqual(issues,[]);
+  });
+
   await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
   await check('natural fraction numerator then denominator',async()=>{await ac();await num(2);await key('btnFracKey');await num(3);await eq();await near(2/3);assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
   await check('S⇔D decimal and exact',async()=>{await key('btnSD');assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await key('btnSD');assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
