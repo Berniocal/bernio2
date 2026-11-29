@@ -14,9 +14,9 @@ Cíl: co nejvěrnější funkční napodobení původní Casio fx-500 EQUATION (
 - [x] 0. Identifikace správného modelu, zdroje, soupis kláves (3×6 + 4×5 = 38).
 - [x] 1a. Izolovaná složka, pevná geometrie LCD a klávesnice, 4×3 tabulka režimů, barvy a horní popisky. Zatím záměrně čitelný monospace, nikoli sedmisegmentový font.
 - [x] 1b. První výpočetní jádro: číslice, desetinná tečka, základní binární operace, priorita, závorky, základní C/AC, OFF/ON, SHIFT/MODE, úhlové jednotky, sin/cos/tan, inverzní goniometrie, log/ln/antilog, sqrt/x², znaménko/cbrt, převrácená hodnota, faktoriál, základní Min/MR/M+/M−, EXP/π, první FIX/SCI/NORM, opakované =. 20 cílených kontrol. Toto není potvrzení všech klávesových sekvencí ani přesnosti originálu.
-- [ ] 2. Dopřesnit základní klávesovou stavovou mašinu podle str. 4–16: změna operátoru, C po chybě vstupu i mezivýsledku, konstantní výpočty a indikátor K, šest úrovní zásobníku / hranice ověřit, paměť a výměny X↔Y / X↔M, přesná sémantika EXP/π, znaménko exponentu, procenta, přetečení, chybové indikátory -E-/-L-, formát zobrazení, deset míst mantisy + dvě exponentu, NORM 1/2, zlomky a smíšené zlomky, d/c. Nejprve ověřit sekvence z návodu, poté implementovat.
-- [ ] 3. Vědecké funkce (str. 17–21): DMS ↔ desetinné stupně a zpětná klávesa, hyp/inverzní hyp, goniometrie (včetně singularit), mocniny a obecné odmocniny (ověřit pořadí operandů x√y), RND, RAN#, ENG oběma směry, R→P / P→R a výměna výsledků. Přesné limity, zaokrouhlení a chybové stavy.
-- [ ] 4. SD (str. 22–24): MODE .; DATA, DEL a SAC, četnost vstupu podle návodu, x̄, σn, σn−1, Σx², Σx, n; odmítnutí prázdných/degenerovaných dat podle originálu. Bez moderních regresí, které model nemá.
+- [ ] 2. Z velké části implementováno; dopřesnit základní klávesovou stavovou mašinu podle str. 4–16: změna operátoru, C po chybě vstupu i mezivýsledku, konstantní výpočty a indikátor K, šest úrovní zásobníku / hranice ověřit, paměť a výměny X↔Y / X↔M, přesná sémantika EXP/π, znaménko exponentu, procenta, přetečení, chybové indikátory -E-/-L-, formát zobrazení, deset míst mantisy + dvě exponentu, NORM 1/2, zlomky a smíšené zlomky, d/c. Nejprve ověřit sekvence z návodu, poté implementovat.
+- [ ] 3. Z velké části implementováno; vědecké funkce (str. 17–21): DMS ↔ desetinné stupně a zpětná klávesa, hyp/inverzní hyp, goniometrie (včetně singularit), mocniny a obecné odmocniny (ověřit pořadí operandů x√y), RND, RAN#, ENG oběma směry, R→P / P→R a výměna výsledků. Přesné limity, zaokrouhlení a chybové stavy.
+- [ ] 4. SD (str. 22–24), implementační průchod hotový, zbývá potvrzení klávesových sekvencí: MODE .; DATA, DEL a SAC, četnost vstupu podle návodu, x̄, σn, σn−1, Σx², Σx, n; odmítnutí prázdných/degenerovaných dat podle originálu. Bez moderních regresí, které model nemá.
 - [ ] 5. QUAD (str. 25–26): MODE 1, zadání a,b,c pomocí M+, výpočet a procházení výsledků, opakovaný/dvojitý kořen, nemožné řešení, oprava koeficientů. Ověřit přesnou podporu komplexních kořenů v návodu (nepřidávat automaticky).
 - [ ] 6. SIMUL(2) (str. 27–28): MODE 2, dvě rovnice, 6 koeficientů, výstupy x/y, chyby a opravy.
 - [ ] 7. SIMUL(3) (str. 29–32): MODE 3, tři rovnice, 12 koeficientů, výstupy x/y/z, singulární soustavy a změna zadané hodnoty. U rovnic ověřit přesnost 6 platných číslic a omezení hodnot.
@@ -45,3 +45,11 @@ MODE: . SD, 0 COMP, 1 QUAD, 2 SIMUL(2), 3 SIMUL(3), 4 DEG, 5 RAD, 6 GRA, 7 FIX, 
 ## Deník
  
 - 29. 11. 2026: e614218 — core.js; 738f203 — index.html; 9763ae9 — tests.cjs. Další krok je etapa 2, nikoli plošné přidávání funkcí bez testů.
+
+## Další vývoj – etapy 2–4
+
+- LCD zmenšeno na clamp(70px,13dvh,112px), na nízké obrazovce 60 px. Větší klávesnice a popisky, pevná geometrie. Dlouhý řádek se zmenšuje podle šířky. Commit 5292d22, c3acb67.
+- Zlomky, smíšená čísla, d/c, desetinný výstup, EXP a SHIFT π, základ konstantních výpočtů K, X↔M, X↔Y, procenta včetně přirážky/slevy, hyp/inverzní hyp, DMS, ENG, limity a levá asociativita mocnin. Zlomkový výstup používá omezenou racionální aproximaci, nikoli libovolně přesnou symbolickou aritmetiku. Přesná shoda některých klávesových sekvencí, smíšené operace s desetinnými čísly, všechny limity, změna operátoru se zachováním původní priority a převody souřadnic zbývají. Commity babe3a2, 4c02dbd.
+- SD: MODE ., DATA M+, DEL SHIFT M+, SAC SHIFT AC, opakovaný DATA, vážený vstup x × n DATA, šest statistických výsledků, AC zachovává data. Ověřeno proti numerickým příkladům z návodu, přesné klávesové sekvence ještě porovnat s přístrojem (OCR je místy nečitelný). Commit 8b043ce.
+- Regresní sada nyní 60/60 úspěšných kontrol v JS prostředí (náhrada Node assert). Testy 903f5e3 a 2f8de09. Reálný prohlížeč, fyzický přístroj a nasazení neověřeny.
+- Příště: nejprve R→P/P→R a zbývající detaily etap 2–4, následně QUAD, SIMUL(2), SIMUL(3). Bernio Teacher a PWA stále až po základním ověření.
