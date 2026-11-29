@@ -111,4 +111,18 @@ check('power editor blank base and exponent, cursor and rendering',()=>{
  st.raw='5';st.cursor=1;editor.insert('⦃',true);assert.ok(editor.draw(st.raw,st.cursor).includes('×10<sup'));
 });
 
+
+const deletionTokens=html.slice(html.indexOf('const COMPOSITE_TOKENS'),html.indexOf('// najdi token končící'));
+const deletionRanges=html.slice(html.indexOf('const CE_TEMPLATES'),html.indexOf('function ceHasTemplate'));
+const deletionCode=html.slice(html.indexOf('function ceDeleteStep'),html.indexOf('function ceNormalizeTemplates'));
+const del=new Function('SUPMARK',deletionTokens+deletionRanges+deletionCode+'\nreturn ceDeleteStep;')('\u2060');
+for(const [raw,p,w,c] of [
+ ['8⟰2⟱',4,'8⟰⟱',2],['8⟰⟱',2,'',0],['8⟰⟱',3,'',0],['18⟰⟱',3,'1',1],
+ ['8\u2060^(2)',6,'8⟰⟱',2],['8⟰12⟱',5,'8⟰1⟱',3],['⦅8¦2⦆',5,'⦅8¦⦆',3],['⦅8¦⦆',3,'',0],
+ ['log(',4,'',0],['asin ',5,'',0],['RanInt(',7,'',0],['2log(',5,'2',1],
+ ['«7¦3»',5,'«7¦»',3],['«7¦»',3,'«¦»',1],['«¦»',1,'',0],['⟨8⟩',3,'⟨⟩',1],['⟨⟩',1,'',0],
+ ['⟨«7¦3»⟩',7,'⟨«7¦»⟩',4],['2+⦉⦊',4,'2+',2],['5⦃3⦄',4,'5⦃⦄',2],['5⦃⦄',2,'5',1],
+ ['Ans',3,'',0],['2+sin ',6,'2+',2],['log(',2,'',0],['12 ',3,'1',1],['8⟰−1⟱',5,'8⟰−⟱',3]
+])check('DEL '+JSON.stringify(raw)+' @ '+p,()=>assert.deepEqual(del(raw,p),{raw:w,cursor:c}));
+
 console.log(passed+' regression checks passed; no browser test performed.');
