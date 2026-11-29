@@ -66,3 +66,11 @@ MODE: . SD, 0 COMP, 1 QUAD, 2 SIMUL(2), 3 SIMUL(3), 4 DEG, 5 RAD, 6 GRA, 7 FIX, 
 - Opraven NORM 2 (desetinný výstup i pod 10⁻⁶ až po 10⁻⁹), SCI (počet platných míst včetně koncových nul), FIX a přetečení mantisy, EXP s =, dokončení výrazu při M+ / Min. Přidán příklad paměťových výpočtů z návodu (210,75). Zdroj: oddíly 1-3 až 1-5, 7-3, 8-6.
 - Vlastní vektorové sedmisegmentové číslice, zlomkové a DMS značky, menší dvouciferný exponent. Přístupný textový ekvivalent, bezpečný textový fallback; LCD nadále pevně jednořádkový. Automatické vypnutí přibližně po 6 minutách nečinnosti, AC obnoví provoz a zachová nastavení a nezávislou paměť.
 - 142/142 kontrol jádra a vykreslovacího kódu ve V8 s náhradou Node assert. Skutečné rozmístění SVG v mobilním prohlížeči a úplná shoda se starým Casio neověřeny. Zbývá audit konstant (zejména nekomutativní operace), úplné limity, některé sekvence, vizuální testy; poté izolovaná PWA a Teacher.
+
+## Etapa 9 – testovací PWA a Teacher
+
+- Vlastní manifest, červenohnědá ikona s číslicí 3 (SVG 192 a 512), oddělená cache bernio3-test-, automatická registrace v testovací složce. Offline výpočty; QR sken vyžaduje internet. Nepřepisuje cache Bernio 2. PNG ikony se nepodařilo uložit přes dostupné rozhraní GitHub; kompatibilita instalace na iOS ještě vyžaduje ověření.
+- Pět běžných AC (bez SHIFT, nejvýše 1,5 s mezi stisky), START QR, stejný server a lokální tokenová evidence, přezdívka, potvrzení připnutí, heartbeat, časovač, barvy, Wake Lock, blokace odchodu a změny viewportu. Při vstupu se vyčistí paměť, data SD a rovnic. OFF/automatické vypnutí během testu zakázány. Web nedokáže vynutit připnutí OS. 28 simulovaných kontrol, žádné ostré záznamy.
+- Opraveny konstantní odčítání a dělení, změna operátoru u rozpracovaného výrazu a opakované = po novém vstupu; 146 regresních kontrol. Přesná sekvence některých funkcí a limity vyžadují srovnání s přístrojem.
+- `node pwa-tests.cjs`: 22 simulovaných kontrol cache a vstupního adaptéru. `node exam-tests.cjs`: 28 simulovaných kontrol. `node tests.cjs`: 146 výpočetních/LCD kontrol. Skutečné spuštění Playwright, kamera, instalace/offline na telefonu a finální migrace do bernio3 čekají.
+- Zůstává testovací adresa, žádné přidání do rozcestníku před ověřením. Kořen Bernio 2 nezměněn.
