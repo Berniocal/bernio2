@@ -148,4 +148,17 @@ check('exact fraction radical bars cover full radicands only',()=>{const v=run('
 check('plain rational output unchanged',()=>assert.equal(editor.ceExactHTML(run('7/3').exact,false),'<span class="ce-frac"><span class="ce-n">7</span><span class="ce-d">3</span></span>'));
 
 check('log base key has both slots',()=>assert.ok(html.includes('log<sub class="log-base-slot">□</sub><span class="log-arg-slot">□</span>')));
+// Use the production DMS handler and result renderer without a browser.
+const dmsCode=html.slice(html.indexOf('function degToDMS('),html.indexOf('// ===== MĚŘENÍ, ZDA SE TEXT'));
+const dmsView=html.slice(html.indexOf('function updateResultView(){'),html.indexOf('function ceMultiNext('));
+const dmsHandler=html.slice(html.indexOf("onPD(qs('#btnDMSsym'),()=>{"),html.indexOf("onPD(qs('#btnRCLSTO'), ()=>{"));
+const dmsState={lastRes:{type:'num',v:-5/6},resultShown:true,editAfterResult:false,frac:true,eng:false,ceFactor:false,dmsDisplay:false,ceExact:{approx:-5/6}};
+const dms=new Function('state',
+ "let press;const qs=()=>null,onPD=(_,fn)=>press=fn,wantsAlphaCapture=()=>false,render=()=>{},stripZeros=s=>s,applyDecSepToStr=s=>s.replace('.',','),formatNumWithOptions=v=>String(v),limitDigits10=s=>s,ceExactHTML=()=>{throw Error('fraction unexpectedly displayed')};\n"
+ +dmsCode+dmsView+dmsHandler+'\nreturn {press,degToDMS,dmsToDeg};')(dmsState);
+check('negative exact fraction toggles to DMS',()=>{dms.press();assert.equal(dmsState.resultStr,'-0°50′0″');assert.equal(dmsState.frac,false);});
+check('DMS toggles back to decimal',()=>{dms.press();assert.equal(dmsState.resultStr,String(-5/6));});
+check('DMS can be toggled repeatedly',()=>{dms.press();assert.equal(dmsState.resultStr,'-0°50′0″');});
+check('DMS preserves fractional seconds',()=>assert.equal(dms.degToDMS(1/7),'0°8′34,285714″'));
+check('DMS preserves negative zero degrees',()=>assert.ok(Math.abs(dms.dmsToDeg(-0,50,0)+5/6)<1e-12));
 console.log(passed+' regression checks passed; no browser test performed.');
