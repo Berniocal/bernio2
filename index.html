@@ -1309,10 +1309,12 @@ if (toMs_ && now > toMs_){
     }
 
     // Identifikátor (přezdívka) – server je přísný na "input", tak to normalizujeme
-    let ident = (window.prompt && window.prompt('Zadej svou přezdívku:')) || '';
+    const privacyQR=Number(P.privacyVersion)===2;
+    let ident = (window.prompt && window.prompt(privacyQR?'Zadej kód žáka od učitele (ne jméno):':'Zadej svou přezdívku:')) || '';
     ident = String(ident||'').trim();
     // povolíme běžné znaky a omezíme délku (kvůli validaci ve Workeru)
     ident = ident.replace(/\s+/g,' ').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,24);
+    if(privacyQR){ident=ident.toUpperCase();if(!/^Z[0-9A-F]{12}$/.test(ident)){alert('Zadej platný kód žáka od učitele, nikoliv své jméno.');return;}}
     if (!ident){ alert('Bez přezdívky nelze pokračovat.'); return; }
 
     // Kontrolní potvrzení režimu (Android Připnutí aplikace / iOS Asistovaný přístup)
