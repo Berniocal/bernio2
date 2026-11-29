@@ -12,14 +12,14 @@ async function testPWA(sw,html,URL){
  async function lifecycle(k){let promise;handlers[k]({waitUntil:p=>promise=p});await promise;}
  async function req(url,method='GET'){let p;handlers.fetch({request:new Req(url,{method}),respondWith:x=>p=x});return p?await p:null;}
  await lifecycle('install');await lifecycle('activate');
- check('7 precache files',map.get('bernio3-test-v1').size===7);
+ check('7 precache files',map.get('bernio3-test-v2').size===7);
  check('Bernio 2 cache preserved',map.has('bernio2-pwa-v6'));
  check('Bernio cache preserved',map.has('calc-static-v81'));
  check('only old Bernio 3 cache deleted',deleted.length===1&&deleted[0]==='bernio3-test-old');
  check('claim',claims===1);
  online=false;
  check('offline index',(await req(base))?.ok);
- check('offline core',(await req(base+'core.js?v=6'))?.ok);
+ check('offline core',(await req(base+'core.js?v=7'))?.ok);
  check('offline LCD',(await req(base+'lcd.js?v=1'))?.ok);
  check('offline exam code',(await req(base+'exam.js?v=1'))?.ok);
  check('offline manifest',(await req(base+'manifest.webmanifest'))?.ok);
