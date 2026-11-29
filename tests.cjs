@@ -142,4 +142,9 @@ for(const [raw,p,d,w] of [
 check('rendered function labels share cursor units',()=>{assert.equal(nav.pretty('log(').length,1);assert.equal(nav.pretty('asin ').length,1);assert.equal(nav.pretty('Ans').length,1);assert.equal(nav.pretty('RanInt(').length,1);});
 check('one caret per structured expression position',()=>{for(const raw of ['8⟰2⟱','«7¦3»','⟨log(2)⟩','2+⦅8¦2⦆'])for(const p of nav.stops(raw))assert.equal((nav.draw(raw,p).match(/class="caret"/g)||[]).length,1);});
 
+
+check('exact square root has radical bar',()=>{const v=run('sqrt(8)').exact;assert.equal(v.numerator,'2√2');assert.equal(editor.ceExactHTML(v,false),'2<span class="ce-root ce-result-root">√<span>2</span></span>');});
+check('exact fraction radical bars cover full radicands only',()=>{const v=run('(sqrt(8)+3)/(3+sqrt(5))').exact;const h=editor.ceExactHTML(v,false);assert.equal(v.numerator,'−2√10−3√5+6√2+9');assert.equal((h.match(/ce-result-root/g)||[]).length,3);assert.ok(h.includes('√<span>10</span></span>−3'));assert.ok(h.includes('√<span>2</span></span>+9'));assert.ok(h.includes('class="ce-d">4</span>'));});
+check('plain rational output unchanged',()=>assert.equal(editor.ceExactHTML(run('7/3').exact,false),'<span class="ce-frac"><span class="ce-n">7</span><span class="ce-d">3</span></span>'));
+
 console.log(passed+' regression checks passed; no browser test performed.');
