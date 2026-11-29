@@ -4846,7 +4846,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
 <script>
 (() => {
   const panel=document.getElementById('ceMenu');
-  let entries=[], selected=0, powered=true;
+  let entries=[], selected=0, powered=true,extraMenuOpen=false;
   const grid=document.getElementById('ceGrid');
   let statType='one',statRows=[],sr=0,sc=0,statBuffer='',screenKind='',statReturn='';
   let tableF='',tableG='',tableStage='',tableRange=[1,5,1],tableRows=[],tableRow=0,tableCol=0,rangeField=0,tableBuffer='';
@@ -5075,7 +5075,6 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
   function extraStart(kind,title){if(!extraAllowed())return false;close();extraKind=kind;extra.hidden=false;extra.replaceChildren();extraTitle(title);return true;}
   // Closing also occurs when exam activation comes from the teacher connection.
   window.addEventListener('bernio-exam-ui',()=>{if(blocked()){if(extraKind)extraClose();if(extraMenuOpen){close();extraMenuOpen=false;}}});
-  let extraMenuOpen=false;
   function graphMenu(){
     if(!extraAllowed())return;
     const rows=state.calcMode==='CESTAT'?(statType==='one'?
@@ -5172,7 +5171,11 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
   function sharePayload(){
     const base={v:1,d:state.drg};
     if(state.calcMode==='CESTAT')return {...base,m:'s',t:statType,f:!!state.ceFrequency,r:statRows.map(r=>r.map(v=>v??null))};
-    if(state.calcMode==='CETABLE')return {...base,m:'t',a:tableStage==='f'&&!screenKind?state.raw:tableF,b:tableStage==='g'&&!screenKind?state.raw:tableG,r:tableRange};
+    if(state.calcMode==='CETABLE'){
+      const p={...base,m:'t',a:tableStage==='f'&&!screenKind?state.raw:tableF,b:tableStage==='g'&&!screenKind?state.raw:tableG,r:tableRange};
+      if(screenKind==='tableResult'&&tableRows.some((row,i)=>Math.abs(row[0]-(tableRange[0]+i*tableRange[2]))>1e-10*Math.max(1,Math.abs(row[0]))))p.x=tableRows.map(row=>row[0]);
+      return p;
+    }
     return {...base,m:'c',a:state.raw,e:!!state.resultShown};
   }
   function encodeShare(p){const bytes=new TextEncoder().encode(JSON.stringify(p));return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
@@ -5203,7 +5206,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
         const rows=p.r.map(row=>row.map(v=>v===null?undefined:v));ceStatRows(rows,p.t!=='one',p.f);
         mode('CESTAT');state.drg=p.d;state.ceFrequency=p.f;statType=p.t;statRows=rows;sr=sc=0;statBuffer='';statDraw();
       }else if(p.m==='t'&&safeRaw(p.a)&&p.a&&safeRaw(p.b)&&Array.isArray(p.r)&&p.r.length===3&&p.r.every(Number.isFinite)){
-        const oldDrg=state.drg;state.drg=p.d;let values;try{values=ceTableValues(p.a,p.b,...p.r,!!p.b);}finally{state.drg=oldDrg;}
+        const oldDrg=state.drg;state.drg=p.d;let values;try{values=ceTableValues(p.a,p.b,...p.r,!!p.b);if(p.x!==undefined){if(!Array.isArray(p.x)||p.x.length!==values.length||!p.x.every(Number.isFinite))throw Error();values=p.x.map(x=>[x,ceTableEval(p.a,x),...(p.b?[ceTableEval(p.b,x)]:[])]);}}finally{state.drg=oldDrg;}
         mode('CETABLE');state.drg=p.d;state.ceTableTwo=!!p.b;tableF=p.a;tableG=p.b;tableRange=p.r;tableRows=values;tableRow=tableCol=0;tableStage='g';tableDraw();
       }else throw Error();
     }catch(_){note('Neplatný sdílený výpočet');}
@@ -5227,6 +5230,7 @@ function endExamScan(){ /* Teacher currently issues START QR only; no unauthenti
     if(!powered){take(e);if(id==='btnOn'){powered=true;document.querySelector('.display').style.visibility='';ac();}return;}
     if(!panel.hidden){take(e);if(contrastOpen){if(a==='ac'||id==='btnMODE'||id==='btnOn')close();else if(id==='btnDpad')contrastKey(e.target.id.replace('dpad','').toLowerCase());return;}if(a==='ac'||id==='btnMODE'||id==='btnOn')close();else if(id==='btnEq')choose(selected);else if(id==='btnDpad'){const hit=e.target.id;if(hit==='dpadUp'||hit==='dpadLeft')move(-1);else move(1);}else if(/^\d$/.test(t||'')||id==='btn0')menuChoice(String(t||0));else {const key=b.querySelector('.legend.alpha')?.textContent?.toUpperCase();if(key)menuChoice(key);}return;}
     if(state.modeStage>0 && id!=='btnMODE' && id!=='btnOn')return;
+    if(id==='btnSHIFT'&&screenKind){take(e);state.shift=!state.shift;render();return;}
     if(id==='btnOptn'&&sh){take(e);shift();shareQR();return;}
     if(id==='btnOptn'&&screenKind){take(e);shift();opt();return;}
     if(!sh&&id!=='btnMODE'&&id!=='btnOn'&&screenKind){const dir=id==='btnDpad'?e.target.id.replace('dpad','').toLowerCase():'';if(tableKey(id,t,a,dir)||statKey(id,t,a,dir)){take(e);return;}}
