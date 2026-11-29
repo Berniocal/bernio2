@@ -19,7 +19,7 @@ function createFX500(){
  while(rank[s.ops.at(-1)]&&(rank[s.ops.at(-1)]>rank[op]||rank[s.ops.at(-1)]===rank[op]))reduce();
  if(levels([...s.ops,op])>6)throw Error('-L-');s.ops.push(op);show(s.values.at(-1));s.pending=true;s.repeat=null;
  }
- function enterDigit(k){s.percentBase=null;if(s.parts){const i=s.parts.length-1,p=s.parts;if(s.fresh){p[i]=k==='.'?'0.':k;s.fresh=false;}else if(k!=='.'||!p[i].includes('.')){if(p[i].length<10)p[i]+=k;}s.pending=false;return;}if(s.fresh)clearViews();if(s.fresh){s.entry=k==='.'?'0.':k;s.fresh=false;}else if(k==='.'&&!s.entry.includes('.')&&!s.entry.includes('e'))s.entry+='.';else if(k!=='.'){if(s.entry.includes('e')){if(!/e[+-]?\d{2}$/.test(s.entry))s.entry+=k;}else if(s.entry.replace(/[^0-9]/g,'').length<10)s.entry=s.entry==='0'?k:s.entry+k;}s.pending=false;}
+ function enterDigit(k){s.percentBase=null;if(s.fresh&&!s.parts)s.coordPair=false;if(s.parts){const i=s.parts.length-1,p=s.parts;if(s.fresh){p[i]=k==='.'?'0.':k;s.fresh=false;}else if(k!=='.'||!p[i].includes('.')){if(p[i].length<10)p[i]+=k;}s.pending=false;return;}if(s.fresh)clearViews();if(s.fresh){s.entry=k==='.'?'0.':k;s.fresh=false;}else if(k==='.'&&!s.entry.includes('.')&&!s.entry.includes('e'))s.entry+='.';else if(k!=='.'){if(s.entry.includes('e')){if(!/e[+-]?\d{2}$/.test(s.entry))s.entry+=k;}else if(s.entry.replace(/[^0-9]/g,'').length<(equationIndicator(s)?6:10))s.entry=s.entry==='0'?k:s.entry+k;}s.pending=false;}
  function unary(k,shift){
  const x=read(),toRad=angleFactor();
  if(['sin','cos','tan'].includes(k)&&s.hyp){s.hyp=false;show(Math[(shift?'a':'')+k+'h'](x));s.pending=false;return true;}
@@ -36,14 +36,14 @@ function createFX500(){
  else if(k==='.'){reset();s.mode='SD';s.pending=false;s.stat.clear();}
  else if(['1','2','3'].includes(k)){reset();s.mode={1:'QUAD',2:'SIMUL(2)',3:'SIMUL(3)'}[k];s.eq={n:Number(k),coeff:Array(k==='1'?3:k==='2'?6:12).fill(0),index:0,solutions:[],at:-1,dirty:false};eqLoad(0);}
  }
- function eqLoad(i){const e=s.eq;e.index=i;e.at=-1;e.dirty=false;s.error='';s.ops=[];s.values=[];s.pending=false;show(e.coeff[i]);}
+ function eqLoad(i){const e=s.eq;e.failedSolve=false;e.index=i;e.at=-1;e.dirty=false;s.error='';s.ops=[];s.values=[];s.pending=false;show(e.coeff[i]);}
  function eqResult(i){const e=s.eq;e.at=i;e.dirty=false;s.error='';show(e.solutions[i]);s.view='frac';}
  function eqAdvance(reverse=false){const e=s.eq;
    if(e.at>=0){if(reverse){eqResult(Math.max(0,e.at-1));return;}if(e.at+1<e.solutions.length){eqResult(e.at+1);return;}eqLoad(0);return;}
    if(reverse){eqLoad(Math.max(0,e.index-1));return;}
-   const v=read();if(!Number.isFinite(v))throw Error('-E-');e.coeff[e.index]=clean(Number(v.toPrecision(6)));
+   const v=read();if(!Number.isFinite(v))throw Error('-E-');e.coeff[e.index]=clean(s.partType==='frac'?v:Number(v.toPrecision(6)));
    if(e.index+1<e.coeff.length){eqLoad(e.index+1);return;}
-   e.solutions=solveFXEquation(e.n,e.coeff);eqResult(0);
+   e.solutions=[];e.failedSolve=true;e.solutions=solveFXEquation(e.n,e.coeff);e.failedSolve=false;eqResult(0);
  }
  function press(k){
  s.notice='';
@@ -52,7 +52,7 @@ function createFX500(){
  if(k==='off'){s.on=false;return;}
  if(k==='shift'){s.shift=!s.shift;s.select=false;return;}
  if(k==='mode'){s.select=!s.select;s.shift=false;return;}
- if(s.error){if(k==='c'){reset();s.pending=false;if(s.eq&&(s.mode==='QUAD'||s.mode.startsWith('SIMUL')))eqLoad(s.eq.index);}return;}
+ if(s.error){if(k==='c'){reset();s.pending=false;if(s.eq&&(s.mode==='QUAD'||s.mode.startsWith('SIMUL')))eqLoad(s.eq.failedSolve?0:s.eq.index);}return;}
  if(s.setting){if(/^\d$/.test(k)){s.format=s.setting;s.digits=Number(k);s.setting=null;}return;}
  if(s.select){mode(k);return;}
  const sh=s.shift;s.shift=false;
@@ -132,7 +132,7 @@ function solveFXEquation(n,coeff){
  const rows=Array.from({length:n},(_,i)=>coeff.slice(i*(n+1),(i+1)*(n+1)));
  for(const row of rows){const scale=Math.max(...row.slice(0,n).map(Math.abs));if(!scale)throw Error('-E-');for(let j=0;j<=n;j++)row[j]/=scale;}
  for(let k=0;k<n;k++){let p=k;for(let i=k+1;i<n;i++)if(Math.abs(rows[i][k])>Math.abs(rows[p][k]))p=i;if(Math.abs(rows[p][k])<1e-14)throw Error('-E-');[rows[k],rows[p]]=[rows[p],rows[k]];const q=rows[k][k];for(let j=k;j<=n;j++)rows[k][j]/=q;for(let i=0;i<n;i++){if(i===k)continue;const f=rows[i][k];for(let j=k;j<=n;j++)rows[i][j]-=f*rows[k][j];}}
- return rows.map(row=>{const x=row[n];if(!Number.isFinite(x))throw Error('-E-');return Math.abs(x)<1e-14?0:x;});
+ return rows.map(row=>{const x=row[n];if(!Number.isFinite(x))throw Error('-E-');return x;});
 }
 function equationIndicator(s){const e=s.eq;if(!e||!(s.mode==='QUAD'||s.mode.startsWith('SIMUL')))return '';if(e.at>=0)return e.n===1?(e.solutions.length===1?'x':'x'+(e.at+1)):['x','y','z'][e.at];return e.n===1?['a','b','c'][e.index]+' ?':['a','b','c','d'][e.index%(e.n+1)]+(Math.floor(e.index/(e.n+1))+1)+' ?';}
 function fractionDisplay(x,improper=false){
@@ -148,7 +148,7 @@ function displayEntry(s){
  if(s.parts)return s.partType==='frac'?s.parts.join('┘'):s.parts.map((x,i)=>x+['°','′','″'][i]).join('');
  const x=Number(s.entry);
  if(s.view==='dms'&&Number.isFinite(x)){let total=Math.round(Math.abs(x)*3600*1e6)/1e6,d=Math.floor(total/3600),m=Math.floor((total-d*3600)/60),sec=Number((total-d*3600-m*60).toFixed(6));return (x<0?'−':'')+d+'°'+m+'′'+sec+'″';}
- if(s.view==='frac'){const f=fractionDisplay(x,s.improper);if(f!==null)return f;}
+ if(s.view==='frac'){const f=fractionDisplay(x,s.improper);if(f!==null&&(!equationIndicator(s)||f.replace(/[^0-9]/g,'').length<=6))return f;}
  if(s.engExp!==null)return Number((x/10**s.engExp).toPrecision(10))+'E'+String(s.engExp);
  if(s.fresh&&equationIndicator(s)&&Number.isFinite(x))return displayNumber(Number(x.toPrecision(6)),{...s,format:'NORM'});return s.fresh?displayNumber(x,s):s.entry.replace('e','E');
 }
