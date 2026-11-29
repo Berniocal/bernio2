@@ -352,7 +352,19 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 .dpad{padding:0}
 @media (max-width:600px){.calc{width:100%;border-radius:clamp(12px,4vw,25px)}}
 @media (max-height:560px){.calc{padding:5px;gap:5px;grid-template-rows:minmax(0,29%) minmax(0,1fr)}.display{padding:15px 7px 3px;gap:1px}.key,.oval,.botgrid .key{padding:6px 1px 1px;font-size:clamp(10px,3.8dvh,19px)}.legend,.botgrid .legend{font-size:7px;top:1px}.dpad{padding:0}.dpad .dpad-hit{font-size:10px;padding:4px}}
-</style><link rel="apple-touch-icon" href="./icon-192.png"></head>
+</style><link rel="apple-touch-icon" href="./icon-192.png"><style id="bernio2-key-labels">
+.topgrid .key,.topgrid .oval:not(.dpad){font-size:clamp(14px,4.7vw,21px)}
+.botgrid .key{font-size:clamp(22px,6.6vw,32px)}
+.topgrid .key,.topgrid .oval:not(.dpad),.botgrid .key{padding:3px 4px;line-height:1.04}
+.topgrid .key:has(.key-legends),.topgrid .oval:has(.key-legends),.botgrid .key:has(.key-legends){display:grid;grid-template-rows:auto minmax(0,1fr);align-items:center;justify-items:center;justify-content:stretch;row-gap:2px}
+.key-legends{display:flex;align-items:flex-start;justify-content:space-between;gap:3px;width:100%;min-width:0;white-space:nowrap;line-height:1.1;font-size:clamp(9px,2.85vw,12px);overflow:hidden}
+.botgrid .key-legends{font-size:clamp(10px,3vw,13px)}
+.key-legends .legend,.botgrid .key-legends .legend,#btnMODE .key-legends .legend{position:static;inset:auto;font-size:inherit;line-height:inherit;opacity:1;flex:none}
+.key-legends .legend.alpha{margin-left:auto}
+.key .main,.oval .main{max-width:100%;white-space:nowrap;line-height:1.05;align-self:center;justify-self:center}
+#btnSHIFT .main,#btnALPHA .main{font-size:.92em}
+@media(max-height:560px){.topgrid .key,.topgrid .oval:not(.dpad),.botgrid .key{padding:1px 3px;font-size:clamp(10px,3.8dvh,19px)}.key-legends,.botgrid .key-legends{font-size:clamp(6px,1.7dvh,9px);gap:2px}.topgrid .key:has(.key-legends),.topgrid .oval:has(.key-legends),.botgrid .key:has(.key-legends){row-gap:1px}}
+</style></head>
 <body>
 <div class="calc" id="calc">
   <!-- DISPLEJ -->
@@ -391,52 +403,52 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
   <span class="dpad-hit left" id="dpadLeft" aria-label="Left">◀</span>
   <span class="dpad-hit right" id="dpadRight" aria-label="Right">▶</span>
 </button>
-<button class="oval" id="btnMODE"><span class="legend">SETUP</span><span class="main">MENU</span></button>
+<button class="oval" id="btnMODE"><span class="key-legends"><span class="legend">SETUP</span></span><span class="main">MENU</span></button>
 <button class="oval" id="btnOn"><span class="main">ON</span></button>
-<button class="key fn" id="btnOptn" ><span class="legend">QR</span><span class="main">OPTN</span></button>
-<button class="key fn" id="btnPow3" ><span class="legend alpha">:</span><span class="main">x³</span></button>
+<button class="key fn" id="btnOptn" ><span class="key-legends"><span class="legend">QR</span></span><span class="main">OPTN</span></button>
+<button class="key fn" id="btnPow3" ><span class="key-legends"><span class="legend alpha">:</span></span><span class="main">x³</span></button>
 <button class="key fn" id="btnAbs" ><span class="main">Abs</span></button>
 <button class="key fn" id="btnLogBase" ><span class="main">log□</span></button>
-<button class="key fn" id="btnFracKey" ><span class="legend">a b/c</span><span class="main">□/□</span></button>
-<button class="key fn" id="btnSqrt" ><span class="legend">³√</span><span class="main">√</span></button>
+<button class="key fn" id="btnFracKey" ><span class="key-legends"><span class="legend">a b/c</span></span><span class="main">□/□</span></button>
+<button class="key fn" id="btnSqrt" ><span class="key-legends"><span class="legend">³√</span></span><span class="main">√</span></button>
 <button class="key fn" id="btnPow2" ><span class="main">x²</span></button>
-<button class="key fn" id="btnPow" ><span class="legend">ˣ√</span><span class="main">x<sup>□</sup></span></button>
-<button class="key fn"  data-fn="log"><span class="legend">10ˣ</span><span class="main">log</span></button>
-<button class="key fn"  data-fn="ln"><span class="legend">eˣ</span><span class="main">ln</span></button>
-<button class="key fn" id="btnNeg" ><span class="legend alpha">A</span><span class="main">(−)</span></button>
-<button class="key fn" id="btnDMSsym" ><span class="legend">FACT</span><span class="legend alpha">B</span><span class="main">° ′ ″</span></button>
-<button class="key fn" id="btnInv" ><span class="legend">x!</span><span class="legend alpha">C</span><span class="main">x⁻¹</span></button>
-<button class="key fn"  data-trig="sin"><span class="legend">sin⁻¹</span><span class="legend alpha">D</span><span class="main">sin</span></button>
-<button class="key fn"  data-trig="cos"><span class="legend">cos⁻¹</span><span class="legend alpha">E</span><span class="main">cos</span></button>
-<button class="key fn"  data-trig="tan"><span class="legend">tg⁻¹</span><span class="legend alpha">F</span><span class="main">tg</span></button>
-<button class="key fn" id="btnRCLSTO" ><span class="legend">RECALL</span><span class="main">STO</span></button>
-<button class="key fn" id="btnENG" ><span class="legend">←</span><span class="main">ENG</span></button>
+<button class="key fn" id="btnPow" ><span class="key-legends"><span class="legend">ˣ√</span></span><span class="main">x<sup>□</sup></span></button>
+<button class="key fn"  data-fn="log"><span class="key-legends"><span class="legend">10ˣ</span></span><span class="main">log</span></button>
+<button class="key fn"  data-fn="ln"><span class="key-legends"><span class="legend">eˣ</span></span><span class="main">ln</span></button>
+<button class="key fn" id="btnNeg" ><span class="key-legends"><span class="legend alpha">A</span></span><span class="main">(−)</span></button>
+<button class="key fn" id="btnDMSsym" ><span class="key-legends"><span class="legend">FACT</span><span class="legend alpha">B</span></span><span class="main">° ′ ″</span></button>
+<button class="key fn" id="btnInv" ><span class="key-legends"><span class="legend">x!</span><span class="legend alpha">C</span></span><span class="main">x⁻¹</span></button>
+<button class="key fn"  data-trig="sin"><span class="key-legends"><span class="legend">sin⁻¹</span><span class="legend alpha">D</span></span><span class="main">sin</span></button>
+<button class="key fn"  data-trig="cos"><span class="key-legends"><span class="legend">cos⁻¹</span><span class="legend alpha">E</span></span><span class="main">cos</span></button>
+<button class="key fn"  data-trig="tan"><span class="key-legends"><span class="legend">tg⁻¹</span><span class="legend alpha">F</span></span><span class="main">tg</span></button>
+<button class="key fn" id="btnRCLSTO" ><span class="key-legends"><span class="legend">RECALL</span></span><span class="main">STO</span></button>
+<button class="key fn" id="btnENG" ><span class="key-legends"><span class="legend">←</span></span><span class="main">ENG</span></button>
 <button class="key fn" id="btnParL" data-ins="("><span class="main">(</span></button>
-<button class="key fn" id="btnParR" data-ins=")"><span class="legend">,</span><span class="legend alpha">x</span><span class="main">)</span></button>
-<button class="key fn" id="btnSD" ><span class="legend">a b/c⇔d/c</span><span class="legend alpha">y</span><span class="main">S⇔D</span></button>
-<button class="key fn" id="btnMpm" ><span class="legend">M−</span><span class="legend alpha">M</span><span class="main">M+</span></button>
+<button class="key fn" id="btnParR" data-ins=")"><span class="key-legends"><span class="legend">,</span><span class="legend alpha">x</span></span><span class="main">)</span></button>
+<button class="key fn" id="btnSD" ><span class="key-legends"><span class="legend">a b/c⇔d/c</span><span class="legend alpha">y</span></span><span class="main">S⇔D</span></button>
+<button class="key fn" id="btnMpm" ><span class="key-legends"><span class="legend">M−</span><span class="legend alpha">M</span></span><span class="main">M+</span></button>
 </div>
 <div class="botgrid">
-<button class="key num"  data-ins="7"><span class="legend">CONST</span><span class="main">7</span></button>
-<button class="key num"  data-ins="8"><span class="legend">CONV</span><span class="main">8</span></button>
-<button class="key num"  data-ins="9"><span class="legend">RESET</span><span class="main">9</span></button>
-<button class="key pink"  data-act="del"><span class="legend">INS</span><span class="legend alpha">UNDO</span><span class="main">DEL</span></button>
-<button class="key pink"  data-act="ac"><span class="legend">OFF</span><span class="main">AC</span></button>
+<button class="key num"  data-ins="7"><span class="key-legends"><span class="legend">CONST</span></span><span class="main">7</span></button>
+<button class="key num"  data-ins="8"><span class="key-legends"><span class="legend">CONV</span></span><span class="main">8</span></button>
+<button class="key num"  data-ins="9"><span class="key-legends"><span class="legend">RESET</span></span><span class="main">9</span></button>
+<button class="key pink"  data-act="del"><span class="key-legends"><span class="legend">INS</span><span class="legend alpha">UNDO</span></span><span class="main">DEL</span></button>
+<button class="key pink"  data-act="ac"><span class="key-legends"><span class="legend">OFF</span></span><span class="main">AC</span></button>
 <button class="key num"  data-ins="4"><span class="main">4</span></button>
 <button class="key num"  data-ins="5"><span class="main">5</span></button>
 <button class="key num"  data-ins="6"><span class="main">6</span></button>
-<button class="key num"  data-ins="×"><span class="legend">nPr</span><span class="main">×</span></button>
-<button class="key num"  data-ins="÷"><span class="legend">nCr</span><span class="main">÷</span></button>
+<button class="key num"  data-ins="×"><span class="key-legends"><span class="legend">nPr</span></span><span class="main">×</span></button>
+<button class="key num"  data-ins="÷"><span class="key-legends"><span class="legend">nCr</span></span><span class="main">÷</span></button>
 <button class="key num"  data-ins="1"><span class="main">1</span></button>
 <button class="key num"  data-ins="2"><span class="main">2</span></button>
 <button class="key num"  data-ins="3"><span class="main">3</span></button>
-<button class="key num"  data-ins="+"><span class="legend">Pol</span><span class="main">+</span></button>
-<button class="key num"  data-ins="−"><span class="legend">Rec</span><span class="main">−</span></button>
-<button class="key num" id="btn0" ><span class="legend">Rnd</span><span class="main">0</span></button>
-<button class="key num" id="btnDot" ><span class="legend">Ran#</span><span class="legend alpha">RanInt</span><span class="main">,</span></button>
-<button class="key num" id="btnEXP" ><span class="legend">π</span><span class="legend alpha">e</span><span class="main">×10ˣ</span></button>
-<button class="key num" id="btnAns" ><span class="legend">%</span><span class="main">Ans</span></button>
-<button class="key num" id="btnEq" ><span class="legend">≈</span><span class="main">=</span></button>
+<button class="key num"  data-ins="+"><span class="key-legends"><span class="legend">Pol</span></span><span class="main">+</span></button>
+<button class="key num"  data-ins="−"><span class="key-legends"><span class="legend">Rec</span></span><span class="main">−</span></button>
+<button class="key num" id="btn0" ><span class="key-legends"><span class="legend">Rnd</span></span><span class="main">0</span></button>
+<button class="key num" id="btnDot" ><span class="key-legends"><span class="legend">Ran#</span><span class="legend alpha">RanInt</span></span><span class="main">,</span></button>
+<button class="key num" id="btnEXP" ><span class="key-legends"><span class="legend">π</span><span class="legend alpha">e</span></span><span class="main">×10ˣ</span></button>
+<button class="key num" id="btnAns" ><span class="key-legends"><span class="legend">%</span></span><span class="main">Ans</span></button>
+<button class="key num" id="btnEq" ><span class="key-legends"><span class="legend">≈</span></span><span class="main">=</span></button>
 </div>
   </div>
 </div>
@@ -534,7 +546,20 @@ function isFS(){ const d=document; return !!(d.fullscreenElement||d.webkitFullsc
 function fitToViewport(){
   // CSS owns the full viewport geometry; only glyph size may adapt.
   calcBox.style.transform='';calcBox.style.marginTop='';
-  fitLCDText();
+  fitLCDText();fitKeyLabels();
+}
+function fitKeyLabels(){
+ for(const row of document.querySelectorAll('.key-legends')){
+   row.style.fontSize='';const base=parseFloat(getComputedStyle(row).fontSize);
+   if(!row.clientWidth||!Number.isFinite(base))continue;
+   const gap=parseFloat(getComputedStyle(row).columnGap)||0;
+   const labels=[...row.children];
+   const width=()=>labels.reduce((n,el)=>n+el.getBoundingClientRect().width,0)+gap*Math.max(0,labels.length-1);
+   for(let i=0;i<4&&width()>row.clientWidth+.2;i++){
+     const current=parseFloat(getComputedStyle(row).fontSize);const next=Math.max(5,Math.floor(current*(row.clientWidth-gap*Math.max(0,labels.length-1))/(width()-gap*Math.max(0,labels.length-1))*10)/10);
+     if(next>=current)break;row.style.fontSize=next+'px';
+   }
+ }
 }
 window.addEventListener('resize', fitToViewport);
 window.addEventListener('orientationchange', fitToViewport);
@@ -1484,57 +1509,8 @@ function ensureModesLoaded(){
 function prettySegments(raw){
   const segs=[]; let i=0; const push=(h,l)=>segs.push({html:h,len:l});
   while(i<raw.length){
-    if(raw.startsWith('pow10(',i)){ push('10^(',6); i+=6; continue; }
-    if(raw.startsWith('exp(',i)){   push('e^(',4);   i+=4; continue; }
-    i// asin / acos / atan → sin⁻¹ / cos⁻¹ / tan⁻¹ (nezávisle na tom, co je za nimi)
-const isWordBoundary = ch => !/[A-Za-z0-9_]/.test(ch || '');
-if (raw.slice(i, i+4) === 'asin' && isWordBoundary(raw[i+4])) {
-  push('sin<sup>−1</sup>', 4); i += 4; continue;
-}
-if (raw.slice(i, i+4) === 'acos' && isWordBoundary(raw[i+4])) {
-  push('cos<sup>−1</sup>', 4); i += 4; continue;
-}
-if (raw.slice(i, i+4) === 'atan' && isWordBoundary(raw[i+4])) {
-  push('tan<sup>−1</sup>', 4); i += 4; continue;
-}
-
-    if(raw.startsWith('sqrt(',i)){  push('√(',5); i+=5; continue; }
-    if(raw.startsWith('cbrt(',i)){  push('∛(',5); i+=5; continue; }
-    if(raw.startsWith('root(',i)){
-      let j=i+5,y=''; while(j<raw.length&&/[0-9.]/.test(raw[j])) y+=raw[j++];
-      if(raw[j]===','){ 
-        // root(y, ...) → zobraz jako y√(
-        push(y+'√(', j-i+1); 
-        i=j+1; 
-        continue; 
-      }
-      // root( bez čárky → zobraz generický zápis ˣ√(
-      push('ˣ√(', 5);
-      i+=5;
-      continue;
-    }
-// superscript POUZE pokud je před '^' náš marker (vkládají x⁻¹/x²/x³)
-if (raw[i] === SUPMARK && raw[i+1] === '^' && raw[i+2] === '(') {
-  let j = i + 3, depth = 1;
-  while (j < raw.length && depth > 0) {
-    if (raw[j] === '(') depth++;
-    else if (raw[j] === ')') depth--;
-    j++;
-  }
-  if (depth === 0) {
-    const expo = raw.slice(i + 3, j - 1).replace(/-/g, '−');
-    push('<sup>' + expo + '</sup>', j - i); // spotřebuje i SUPMARK
-    i = j;
-    continue;
-  }
-}
-// ruční ^(…) NIKDY nekrášli – nech prosté '^'
-if (raw[i] === '^' && raw[i+1] === '(') {
-  push('^', 1);
-  i += 1;
-  continue;
-}
-
+    const unit=cePlainUnit(raw,i);
+    if(unit){push(unit.html,unit.len);i+=unit.len;continue;}
     const ch=raw[i];
     const ci=ceConstIndex(ch),vi=ceConvIndex(ch);
     if(ci>=0){push(CE_CONSTANTS[ci][0],1);i++;continue;}
@@ -2040,35 +2016,8 @@ function findExponentBlockAround(raw, pos){
 
 // token-aware posun kurzoru o 1 krok vlevo/ vpravo
 function moveCursorTokenAware(step){
-  if (state.resultShown) state.editAfterResult = true;
-
-  if (step < 0){
-    // 1) zkus ^(...) blok
-    const expo = findExponentBlockAround(state.raw, state.cursor);
-    if (expo && expo.end === state.cursor){ state.cursor = expo.start; return; }
-
-    // 2) zkus složený token před kurzorem
-    const hit = matchCompositeBeforeCursor(state.raw, state.cursor);
-    if (hit){ state.cursor = hit.start; return; }
-
-    // 3) default o jeden
-    state.cursor = Math.max(0, state.cursor - 1);
-    return;
-  }
-
-  if (step > 0){
-    // 1) stojím na začátku ^(...) bloku?
-    const expo = findExponentBlockAround(state.raw, state.cursor);
-    if (expo && expo.start === state.cursor){ state.cursor = expo.end; return; }
-
-    // 2) začíná zde složený token?
-    const hit = matchCompositeAtCursor(state.raw, state.cursor);
-    if (hit){ state.cursor = hit.end; return; }
-
-    // 3) default o jeden
-    state.cursor = Math.min(state.raw.length, state.cursor + 1);
-    return;
-  }
+  if(state.resultShown)state.editAfterResult=true;
+  state.cursor=ceCursorStep(state.raw,state.cursor,step);
 }
 
 function smartDeleteRootComma(){
@@ -3179,6 +3128,62 @@ function ceTableValues(f,g,start,end,step,two){
 function ceFracHTML(n,d){return '<span class="ce-frac"><span class="ce-n">'+n+'</span><span class="ce-d">'+d+'</span></span>';}
 
 const CE_TEMPLATES={'«':['»',2],'⟦':['⟧',3],'⟨':['⟩',1],'⟪':['⟫',1],'⟬':['⟭',2],'⟮':['⟯',2],'⟰':['⟱',1],'⟲':['⟳',1],'⦅':['⦆',2],'⦉':['⦊',1],'⦗':['⦘',1],'⦃':['⦄',1]};
+// Shared visual units for the renderer and horizontal navigation.
+function cePlainUnit(raw,i){
+ const rest=raw.slice(i);
+ const legacyRoot=rest.match(/^root\(([0-9.]+),/);
+ if(legacyRoot)return {len:legacyRoot[0].length,html:legacyRoot[1]+'√('};
+ if(raw[i]==='\u2060'&&raw.slice(i+1,i+3)==='^('){
+   let j=i+3,d=1;
+   while(j<raw.length&&d){if(raw[j]==='(')d++;else if(raw[j]===')')d--;j++;}
+   if(!d)return {len:j-i,html:'<sup>'+raw.slice(i+3,j-1).replace(/-/g,'−')+'</sup>'};
+ }
+ const m=rest.match(/^(?:RanInt\(|logb\(|pow10\(|sqrt\(|cbrt\(|root\(|floor\(|ceil\(|fact\(|abs\(|exp\(|inv\(|log\(|ln\(|Pol\(|Rec\(|Rnd\(|RAN#|Ans|(?:asinh|acosh|atanh|sinh|cosh|tanh|asin|acos|atan|sin|cos|tan)(?:\(| ))/);
+ if(!m)return null;
+ const t=m[0],name=t.replace(/[ (]$/,'');let html=t;
+ if(name==='pow10')html='10^(';
+ else if(name==='exp')html='e^(';
+ else if(name==='sqrt')html='√(';
+ else if(name==='cbrt')html='∛(';
+ else if(name==='root')html='ˣ√(';
+ else if(/^a(?:sin|cos|tan)h?$/.test(name))html=name.slice(1).replace(/^tan/,'tg')+'<sup>−1</sup>'+t.slice(name.length);
+ else if(/^tan/.test(name))html=t.replace(/^tan/,'tg');
+ return {len:t.length,html};
+}
+function ceCursorStops(raw){
+ const ranges=new Map(ceFracRanges(raw).map(f=>[f.start,f])),stops=new Set([0,raw.length]);
+ function walk(a,b){
+   stops.add(a);
+   for(let p=a;p<b;){
+     const f=ranges.get(p);
+     if(f&&f.end<b){
+       // The baseline and the first editable field are visually the same
+       // for a free base / mixed integer. Keep the editable position.
+       if(f.kind==='⦅'||f.kind==='⟦')stops.delete(p);
+       else stops.add(p);
+       for(const [x,y] of f.parts)walk(x,y);
+       p=f.end+1;stops.add(p);
+     }else{
+       const u=cePlainUnit(raw.slice(0,b),p);
+       if(u)p+=u.len;
+       else if(raw[p]==='\u2060'){p++;continue;}
+       else p++;
+       // Padding spaces are not their own editing stops.
+       while(p<b&&/[ \t]/.test(raw[p]))p++;
+       stops.add(p);
+     }
+   }
+   stops.add(b);
+ }
+ walk(0,raw.length);
+ return [...stops].sort((a,b)=>a-b);
+}
+function ceCursorStep(raw,cursor,step){
+ const stops=ceCursorStops(raw);
+ if(step<0){for(let i=stops.length-1;i>=0;i--)if(stops[i]<cursor)return stops[i];return stops[0]??0;}
+ if(step>0){for(const p of stops)if(p>cursor)return p;return stops.at(-1)??0;}
+ return cursor;
+}
 function ceFracRanges(raw){
  const stack=[],ranges=[];
  for(let i=0;i<raw.length;i++){
@@ -3284,8 +3289,7 @@ function ceMoveFraction(dir){
    const i=f.parts.findIndex(([a,b])=>state.cursor>=a&&state.cursor<=b),j=i+(f.kind==='⦅'?(dir==='up'?1:-1):(dir==='down'?1:-1));
    if(i<0||j<0||j>=f.parts.length)return false;
    state.cursor=f.parts[j][0]+Math.min(state.cursor-f.parts[i][0],f.parts[j][1]-f.parts[j][0]);
- }else if(dir==='left'){const hit=matchCompositeBeforeCursor(state.raw,state.cursor);state.cursor=hit?hit.start:Math.max(0,state.cursor-1);}
- else if(dir==='right'){const hit=matchCompositeAtCursor(state.raw,state.cursor);state.cursor=hit?hit.end:Math.min(state.raw.length,state.cursor+1);}
+ }else if(dir==='left'||dir==='right')state.cursor=ceCursorStep(state.raw,state.cursor,dir==='left'?-1:1);
  else return false;
  if(state.resultShown){state.editAfterResult=true;state.resultShown=false;}render();return true;
 }
