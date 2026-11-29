@@ -364,7 +364,7 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 .key .main,.oval .main{max-width:100%;white-space:nowrap;line-height:1.05;align-self:center;justify-self:center}
 #btnSHIFT .main,#btnALPHA .main{font-size:.92em}
 @media(max-height:560px){.topgrid .key,.topgrid .oval:not(.dpad),.botgrid .key{padding:1px 3px;font-size:clamp(10px,3.8dvh,19px)}.key-legends,.botgrid .key-legends{font-size:clamp(6px,1.7dvh,9px);gap:2px}.topgrid .key:has(.key-legends),.topgrid .oval:has(.key-legends),.botgrid .key:has(.key-legends){row-gap:1px}}
-</style></head>
+</style><style>.ce-result-root{vertical-align:baseline;white-space:nowrap;line-height:1.04}.ce-result-root>span{border-top:.055em solid currentColor;padding:.035em .035em 0;line-height:1}</style></head>
 <body>
 <div class="calc" id="calc">
   <!-- DISPLEJ -->
@@ -3474,15 +3474,18 @@ function ceExactRPN(rpn){
    return {numerator,denominator:String(denom),approx,radical:terms.some(([k])=>k!==1),fraction:denom!==1n,terms:[...m]};
  }catch(_){return null;}
 }
+function ceExactRadicalsHTML(text){
+ return String(text).replace(/√(\d+)/g,(_match,n)=>'<span class="ce-root ce-result-root">√<span>'+n+'</span></span>');
+}
 function ceExactHTML(v,mixed){
  if(!v)return '';
- if(v.denominator==='1')return v.numerator;
+ if(v.denominator==='1')return ceExactRadicalsHTML(v.numerator);
  if(state.ceLine&&!v.radical){const n=Number(v.numerator.replace('−','-')),d=Number(v.denominator),w=Math.trunc(Math.abs(n)/d),r=Math.abs(n)%d;return mixed&&w?(n<0?'−':'')+w+'┘'+r+'┘'+d:v.numerator+'┘'+v.denominator;}
  if(mixed&&!v.radical){
    const n=Number(v.numerator.replace('−','-')),d=Number(v.denominator),w=Math.trunc(Math.abs(n)/d),r=Math.abs(n)%d;
    if(w)return (n<0?'−':'')+w+(r?ceFracHTML(String(r),String(d)):'');
  }
- return ceFracHTML(v.numerator,v.denominator);
+ return ceFracHTML(ceExactRadicalsHTML(v.numerator),ceExactRadicalsHTML(v.denominator));
 }
 
 function normalizeInput(s){
