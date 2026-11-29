@@ -1,6 +1,6 @@
 /* Bernio 3 – first implementation pass. Pure calculator state, no browser or network dependencies. */
 function createFX500(){
- const s={on:true,mode:'COMP',angle:'DEG',shift:false,select:false,format:'NORM',norm:1,digits:0,entry:'0',fresh:true,value:0,values:[],ops:[],memory:0,error:'',notice:'',repeat:null,lastBinary:null,pending:false,constant:null,hyp:false,parts:null,partType:null,view:null,improper:false,engExp:null,other:0,chainFrac:false};
+ const s={on:true,mode:'COMP',angle:'DEG',shift:false,select:false,format:'NORM',norm:1,digits:0,entry:'0',fresh:true,value:0,values:[],ops:[],memory:0,error:'',notice:'',repeat:null,lastBinary:null,pending:false,constant:null,hyp:false,parts:null,partType:null,view:null,improper:false,engExp:null,other:0,chainFrac:false,stat:new Map()};
  const rank={'+':1,'-':1,'*':2,'/':2,'^':3,'root':3};
  function read(){if(!s.parts)return Number(s.entry.replace(/e[+-]?$/,'e0'));const p=s.parts.map(Number);if(s.parts.some(x=>x===''))throw Error('-E-');if(s.partType==='frac'){const d=p.at(-1);if(!d)throw Error('-E-');return p.length===2?p[0]/d:Math.sign(p[0]||1)*(Math.abs(p[0])+p[1]/d);}return (s.parts[0].startsWith('-')?-1:1)*(Math.abs(p[0])+(p[1]||0)/60+(p[2]||0)/3600);}
  function clearViews(){s.parts=null;s.partType=null;s.view=null;s.engExp=null;}
@@ -32,11 +32,12 @@ function createFX500(){
  else if(['4','5','6'].includes(k))s.angle={4:'DEG',5:'RAD',6:'GRA'}[k];
  else if(k==='9'){s.format='NORM';s.norm=s.norm===1?2:1;}
  else if(k==='7'||k==='8'){s.setting=k==='7'?'FIX':'SCI';s.notice='Zadej počet číslic';}
- else if(['1','2','3','.'].includes(k))s.notice='Režim '+({1:'QUAD',2:'SIMUL(2)',3:'SIMUL(3)','.':'SD'}[k])+' – plánovaná etapa';
+ else if(k==='.'){reset();s.mode='SD';s.pending=false;s.stat.clear();}
+ else if(['1','2','3'].includes(k))s.notice='Režim '+({1:'QUAD',2:'SIMUL(2)',3:'SIMUL(3)','.':'SD'}[k])+' – plánovaná etapa';
  }
  function press(k){
  s.notice='';
- if(k==='ac'){s.on=true;reset();s.shift=s.select=false;s.setting=null;s.pending=false;return;}
+ if(k==='ac'){if(s.on&&s.mode==='SD'&&s.shift)s.stat.clear();s.on=true;reset();s.shift=s.select=false;s.setting=null;s.pending=false;return;}
  if(!s.on)return;
  if(k==='off'){s.on=false;return;}
  if(k==='shift'){s.shift=!s.shift;s.select=false;return;}
@@ -47,6 +48,23 @@ function createFX500(){
  const sh=s.shift;s.shift=false;
  try{
  if(k==='c'){clearViews();s.entry='0';s.fresh=true;s.pending=false;return;}
+ if(s.mode==='SD'&&k==='mplus'){
+   let x=read(),n=1;
+   if(s.ops.length===1&&s.ops[0]==='*'){n=x;x=s.values[0];}
+   else if(s.ops.length)throw Error('-E-');
+   if(!Number.isFinite(x)||!Number.isSafeInteger(n)||n<=0)throw Error('-E-');
+   const old=s.stat.get(x)||0,next=old+(sh?-n:n);
+   if(next<0||!Number.isSafeInteger(next))throw Error('-E-');
+   if(next===0)s.stat.delete(x);else s.stat.set(x,next);
+   s.ops=[];s.values=[];s.pending=false;show(x);s.notice='n = '+[...s.stat.values()].reduce((a,b)=>a+b,0);return;
+ }
+ if(s.mode==='SD'&&sh&&/^[4-9]$/.test(k)){
+   const rows=[...s.stat],n=rows.reduce((a,[x,w])=>a+w,0),sum=rows.reduce((a,[x,w])=>a+x*w,0),sq=rows.reduce((a,[x,w])=>a+x*x*w,0);
+   if(k==='4'||k==='5'||k==='6'){show(k==='4'?sq:k==='5'?sum:n);s.pending=false;return;}
+   if(!n||k==='9'&&n<2)throw Error('-E-');
+   const mean=sum/n,ss=rows.reduce((a,[x,w])=>a+w*(x-mean)**2,0);
+   show(k==='7'?mean:Math.sqrt(ss/(k==='8'?n:n-1)));s.pending=false;return;
+ }
  if(sh&&k==='0'){show(roundShown(read()));s.pending=false;return;}
  if(sh&&k==='.') {show(Math.floor(Math.random()*1000)/1000);s.pending=false;return;}
  if(/^\d$/.test(k)||k==='.'){enterDigit(k);return;}
