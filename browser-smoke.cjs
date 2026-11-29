@@ -73,6 +73,28 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#expr .ce-slot').count(),2);await inSlot();await del();
    assert.equal(await page.locator('#expr .ce-power').count(),0);
   });
+  await check('COMP graph and QR preserve expression; exam blocks both',async()=>{
+   await comp();await key('btnALPHA');await key('btnParR');await key('btnPow2');
+   const raw=await page.evaluate(()=>state.raw);
+   await key('btnOptn');await num(3);await num(1);
+   assert.ok(await page.locator('#ceExtra .ce-extra-graph').isVisible());
+   await arrow('right');await sh();await arrow('up');await eq();
+   await ac();assert.equal(await page.evaluate(()=>state.raw),raw);
+   await sh();await key('btnOptn');assert.ok(await page.locator('#ceExtra .ce-extra-qr svg').isVisible());
+   await page.evaluate(()=>{state.examActive=true;updateExamUI();});
+   assert.equal(await page.locator('#ceExtra').isVisible(),false);
+   await sh();await key('btnOptn');assert.match(await page.locator('#ceMenu').innerText(),/zakázáno/);await ac();
+   await key('btnOptn');await num(3);assert.match(await page.locator('#ceMenu').innerText(),/zakázáno/);await ac();
+   assert.equal(await page.locator('#ceExtra').isVisible(),false);
+   await page.evaluate(()=>{state.examActive=false;updateExamUI();});
+   assert.equal(await page.evaluate(()=>state.raw),raw);await ac();
+  });
+  await check('shared calculation import',async()=>{
+   const p={v:1,d:'DEG',m:'c',a:'2+3',e:true};
+   const u=new URL(url.href);u.hash='b2='+Buffer.from(JSON.stringify(p)).toString('base64url');
+   await page.goto(u.href,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>state.raw==='2+3');await eq();await near(5);
+   assert.equal(new URL(page.url()).hash,'');
+  });
   await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
   await check('natural fraction numerator then denominator',async()=>{await ac();await num(2);await key('btnFracKey');await num(3);await eq();await near(2/3);assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
   await check('S⇔D decimal and exact',async()=>{await key('btnSD');assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await key('btnSD');assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
@@ -85,7 +107,15 @@ const assert=require('node:assert/strict');
   await check('CONST speed of light',async()=>{await comp();await sh();await num(7);await num(1);await num(3);await eq();await near(299792458);});
   await check('CONV cm to inches',async()=>{await ac();await num(5);await sh();await num(8);await num(1);await num(2);await eq();await near(5/2.54);});
   await check('statistics data and results',async()=>{await menu();await num(2);await num(1);await num(1);await eq();await num(2);await eq();await num(3);await eq();await key('btnOptn');await num(3);assert.ok((await page.locator('#ceGrid').innerText()).includes('x̄'));assert.ok((await page.locator('#ceGrid').innerText()).includes('=2'));});
+  await check('STAT histogram and box plot preserve entered data',async()=>{
+   await menu();await num(2);await num(1);await num(1);await eq();await num(2);await eq();await num(3);await eq();
+   await key('btnOptn');await num(4);await num(1);assert.ok(await page.locator('#ceExtra .ce-extra-graph').isVisible());await ac();
+   assert.ok((await page.locator('#ceGrid').innerText()).includes('3'));
+   await key('btnOptn');await num(4);await num(2);assert.ok(await page.locator('#ceExtra .ce-extra-graph').isVisible());await ac();
+   await sh();await key('btnOptn');assert.ok(await page.locator('#ceExtra .ce-extra-qr').isVisible());await ac();
+  });
   await check('function table',async()=>{await menu();await num(3);await key('btnALPHA');await key('btnParR');await key('btnPow2');await eq();await eq();await eq();await eq();await eq();assert.ok((await page.locator('#ceGrid').innerText()).includes('f(x)'));assert.ok((await page.locator('#ceGrid').innerText()).includes('25'));});
+  await check('TABLE graph preserves table',async()=>{const before=await page.locator('#ceGrid').innerText();await key('btnOptn');await num(3);await num(1);assert.ok(await page.locator('#ceExtra .ce-extra-graph').isVisible());await ac();assert.equal(await page.locator('#ceGrid').innerText(),before);});
   if(offline)await check('isolated worker and offline reload',async()=>{
    await page.waitForFunction(()=>navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js'),{},{timeout:20000});
    await context.setOffline(true);await page.reload({waitUntil:'domcontentloaded'});await comp();await num(4);await op('+');await num(5);await eq();await near(9);
