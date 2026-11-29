@@ -165,3 +165,7 @@ Rozložení používá plnou dostupnou výšku viewportu a pevný podíl 26 % pr
 ## DEL – mazání viditelných jednotek
 
 Mocniny x², x³ a x⁻¹ v matematickém režimu používají stejnou editovatelnou šablonu jako obecná mocnina. DEL/Backspace sdílejí jednu funkci, která přeskočí interní značky, maže číslice a názvy funkcí jako viditelné jednotky a zachovává prázdná pole. 8² → 8^□ → prázdný výraz. 26 nových kontrol, celkem 172/172 regresních a 28/28 simulovaných zkouškových kontrol. Skutečné dotykové ovládání zatím neověřeno. PWA cache zvýšena. Commit 3b735a0.
+
+## Šipky a popisky kláves
+
+Horizontální pohyb používá stejné vizuální jednotky jako vykreslení funkcí (log, ln, trig, Ans, RanInt a další). Přechod do vyplněného pole exponentu přeskočí neviditelnou hranici a přejde přes viditelnou číslici; prázdná pole a pozice pro vložení operátoru mimo šablonu zůstávají dostupné. 33 kláves s legendami má samostatný horní řádek, adaptivní velikost textu a minimální mezeru. Klávesy bez legend jsou centrované. 202/202 regresních kontrol, 28/28 simulovaných zkouškových kontrol. Browser test rozložení připraven, zatím nespuštěn. PWA cache aktualizována. Commity 83a9a29, 5d85f83.
