@@ -60,3 +60,9 @@ MODE: . SD, 0 COMP, 1 QUAD, 2 SIMUL(2), 3 SIMUL(3), 4 DEG, 5 RAD, 6 GRA, 7 FIX, 
 - QUAD, SIMUL(2), SIMUL(3): MODE 1/2/3, M+ potvrzuje koeficienty a prochází výsledky, SHIFT M+ zpět, SHIFT AC nuluje koeficienty; AC návrat na první koeficient. Zlomkové koeficienty, MR, šest platných číslic pro číselný vstup, šest pro desetinný výstup, racionální aproximace pro zlomkový výstup. Bez komplexních kořenů. Singulární soustavy a nemožné výsledky hlásí -E-. Numerické jádro používá JS double, nikoli přesnou původní 12místnou aritmetiku; velmi špatně podmíněné soustavy mohou být odmítnuty.
 - Ověřeno proti příkladům QUAD 2x²+x−10=0, SIMUL(2) 2x+3y=8, 3x+5y=14, SIMUL(3) 4x+y−2z=−1, x+6y+3z=1, −5x+4y+z=−7. Celkem 95/​95 kontrol jádra v JS prostředí. LCD indikátory a nápověda pro zadávání napojeny. Fyzický přístroj a mobilní prohlížeč neověřeny. Zdroj: https://manualzz.com/doc/54718797/casio-fx-500--fx-95-manual (oddíly 8-7, 10-1 až 10-3).
 - Další: audit klávesových sekvencí, zaokrouhlování, segmentový LCD, browser testy, poté PWA a Teacher. Původní Bernio 2 beze změn.
+
+## Etapa 8 – audit čísel a segmentový LCD
+
+- Opraven NORM 2 (desetinný výstup i pod 10⁻⁶ až po 10⁻⁹), SCI (počet platných míst včetně koncových nul), FIX a přetečení mantisy, EXP s =, dokončení výrazu při M+ / Min. Přidán příklad paměťových výpočtů z návodu (210,75). Zdroj: oddíly 1-3 až 1-5, 7-3, 8-6.
+- Vlastní vektorové sedmisegmentové číslice, zlomkové a DMS značky, menší dvouciferný exponent. Přístupný textový ekvivalent, bezpečný textový fallback; LCD nadále pevně jednořádkový. Automatické vypnutí přibližně po 6 minutách nečinnosti, AC obnoví provoz a zachová nastavení a nezávislou paměť.
+- 142/142 kontrol jádra a vykreslovacího kódu ve V8 s náhradou Node assert. Skutečné rozmístění SVG v mobilním prohlížeči a úplná shoda se starým Casio neověřeny. Zbývá audit konstant (zejména nekomutativní operace), úplné limity, některé sekvence, vizuální testy; poté izolovaná PWA a Teacher.
