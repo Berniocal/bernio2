@@ -35,6 +35,20 @@ const assert=require('node:assert/strict');
   await page.goto(url.href,{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>typeof state!=='undefined'&&typeof render==='function');
   await check('startup',async()=>{assert.equal(await page.locator('#ceMenu').isVisible(),false);assert.equal(await page.locator('#btnEq').count(),1);assert.deepEqual(errors,[]);});
+
+  await check('fixed full-height viewport and stable LCD/keys',async()=>{
+   await comp();
+   const geometry=()=>page.evaluate(()=>{const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return [r.x,r.y,r.width,r.height];};return {calc:rect('#calc'),display:rect('.display'),key:rect('#btnEq'),height:document.body.clientHeight,width:document.body.clientWidth};});
+   const initial=await geometry();
+   assert.ok(Math.abs(initial.calc[3]-initial.height)<=2);
+   assert.ok(Math.abs(initial.calc[2]-initial.width)<=2);
+   await num(7);await key('btnFracKey');await num(3);await eq();
+   const after=await geometry();
+   for(const k of ['calc','display','key'])for(let i=0;i<4;i++)assert.ok(Math.abs(initial[k][i]-after[k][i])<1.5,k+' moved');
+   await ac();const cleared=await geometry();
+   for(const k of ['calc','display','key'])for(let i=0;i<4;i++)assert.ok(Math.abs(initial[k][i]-cleared[k][i])<1.5,k+' moved on AC');
+  });
+
   await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
   await check('natural fraction numerator then denominator',async()=>{await ac();await num(2);await key('btnFracKey');await num(3);await eq();await near(2/3);assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
   await check('S⇔D decimal and exact',async()=>{await key('btnSD');assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await key('btnSD');assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
