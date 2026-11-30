@@ -3940,7 +3940,7 @@ function preciseTrig(kind,x,mode){
    return d===0?0:Math.tan(r);
  }
  const a=d===0?0:Math.sin(r),b=Math.cos(r);
- return kind==='sin'?[a,b,-a,-b][k]:[b,-a,-b,a][k];
+ const v=kind==='sin'?[a,b,-a,-b][k]:[b,-a,-b,a][k];return v===0?0:v;
 }
 function evalRPN(rpn){
   const valid=v=>{
