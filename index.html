@@ -3930,65 +3930,89 @@ function toRPN(tokens){
   }
   return out;
 }
+function preciseTrig(kind,x,mode){
+ const q=mode==='DEG'?90:(mode==='GRA'||mode==='GRAD')?100:Math.PI/2;
+ const limit=mode==='DEG'?9e9:(mode==='GRA'||mode==='GRAD')?1e10:5e7;
+ if(!Number.isFinite(x)||Math.abs(x)>=limit)throw Error('Math ERROR');
+ const n=Math.round(x/q),d=x-n*q,r=d*(Math.PI/2/q),k=((n%4)+4)%4;
+ if(kind==='tan'){
+   if(k%2){if(d===0)throw Error('Math ERROR');return -1/Math.tan(r);}
+   return d===0?0:Math.tan(r);
+ }
+ const a=d===0?0:Math.sin(r),b=Math.cos(r);
+ return kind==='sin'?[a,b,-a,-b][k]:[b,-a,-b,a][k];
+}
 function evalRPN(rpn){
+  const valid=v=>{
+    if(typeof v==='number'&&Number.isFinite(v))return v;
+    if(v?.t==='pair'&&Number.isFinite(v.a)&&Number.isFinite(v.b))return v;
+    if(v?.t==='dms'&&Number.isFinite(v.v))return v;
+    throw Error('Math ERROR');
+  };
+  const power=(a,b)=>a===0&&b<=0?NaN:a**b;
+  const root=(n,x)=>{
+    if(n===0||x===0&&n<0)return NaN;
+    if(x<0&&Number.isSafeInteger(n)&&Math.abs(n%2)===1)return -((-x)**(1/n));
+    return power(x,1/n);
+  };
   const st=[];
-  const toRad=v=>state.drg==='DEG'?v*Math.PI/180:state.drg==='GRAD'?v*Math.PI/200:v;
   const fromRad=r=>state.drg==='DEG'?r*180/Math.PI:state.drg==='GRAD'?r*200/Math.PI:r;
 const map={
   // goniometrie – výstup “zacvakneme” na 0/±1 kvůli plovoucí čárce
-  sin:a=>cleanTrig(Math.sin(toRad(a))),
-  cos:a=>cleanTrig(Math.cos(toRad(a))),
-  tan:a=>cleanTrig(Math.tan(toRad(a))),
+  sin:a=>preciseTrig('sin',a,state.drg),
+  cos:a=>preciseTrig('cos',a,state.drg),
+  tan:a=>preciseTrig('tan',a,state.drg),
 
   // inverzní – vstup zacvaknout do [-1,1]; výsledek podle DRG
-  asin:a=>fromRad(Math.asin(clampUnit(a))),
-  acos:a=>fromRad(Math.acos(clampUnit(a))),
+  asin:a=>fromRad(Math.asin(a)),
+  acos:a=>fromRad(Math.acos(a)),
   atan:a=>fromRad(Math.atan(a)),
 
   // hyperbolické – volitelné zacvaknutí (tanh ~ ±1, sinh ~ 0)
-  sinh:a=>cleanTrig(Math.sinh(a)),
-  cosh:a=>cleanTrig(Math.cosh(a)),
-  tanh:a=>cleanTrig(Math.tanh(a)),
+  sinh:a=>Math.sinh(a),
+  cosh:a=>Math.cosh(a),
+  tanh:a=>Math.tanh(a),
 
   asinh:a=>Math.asinh(a), acosh:a=>Math.acosh(a), atanh:a=>Math.atanh(a),
 
-  log:a=>Math.log10(a), logb:(b,a)=>Math.log(a)/Math.log(b), ln:a=>Math.log(a), exp:a=>Math.exp(a),
-  sqrt:a=>Math.sqrt(a), cbrt:a=>Math.cbrt(a), root:(y,x)=>x**(1/y),
+  log:a=>Math.log10(a), logb:(b,a)=>b>0&&b!==1&&a>0?Math.log(a)/Math.log(b):NaN, ln:a=>Math.log(a), exp:a=>Math.exp(a),
+  sqrt:a=>Math.sqrt(a), cbrt:a=>Math.cbrt(a), root,
   ceconv:(a,b)=>ceConvert(a,b), RanInt:(a,b)=>ceRanInt(a,b), abs:a=>Math.abs(a), ceil:a=>Math.ceil(a), floor:a=>Math.floor(a), inv:a=>1/a,
-  pow10:a=>10**a, pow:(a,b)=>a**b, nCr:(n,r)=>comb(n,r), nPr:(n,r)=>perm(n,r),
+  pow10:a=>10**a, pow:power, nCr:(n,r)=>comb(n,r), nPr:(n,r)=>perm(n,r),
   gcd:(a,b)=>gcd(a,b), lcm:(a,b)=>lcm(a,b), mod:(a,b)=>mod(a,b),
   'RAN#':()=>Math.random(), Rnd:a=>roundSig(a,10),
 
-  Pol:(x,y)=>({t:'pair',a:Math.hypot(x,y),b:fromRad(Math.atan2(y,x))}),
-  Rec:(r,th)=>{const rad=toRad(th);return{t:'pair',a:r*Math.cos(rad),b:r*Math.sin(rad)};},
+  Pol:(x,y)=>x===0&&y===0?NaN:({t:'pair',a:Math.hypot(x,y),b:fromRad(Math.atan2(y,x))}),
+  Rec:(r,th)=>r<0?NaN:({t:'pair',a:r*preciseTrig('cos',th,state.drg),b:r*preciseTrig('sin',th,state.drg)}),
 
   DMS:a=>({t:'dms',v:a}),
   fact:a=>fact(a)
 };
 
   for(const t of rpn){
-    if(t.type==='num'){ st.push(t.value); continue; }
+    if(t.type==='num'){ st.push(valid(t.value)); continue; }
     if(t.type==='op'){
-      if(t.op==='unary-'){ st.push(-st.pop()); continue; }
-      if(t.op==='!'){ st.push(fact(st.pop())); continue; }
-      if(t.op==='%post'){ st.push(st.pop()/100); continue; }
+      if(t.op==='unary-'){ st.push(valid(-st.pop())); continue; }
+      if(t.op==='!'){ st.push(valid(fact(st.pop()))); continue; }
+      if(t.op==='%post'){ st.push(valid(st.pop()/100)); continue; }
       const b=st.pop(), a=st.pop();
-      st.push(t.op==='+'?a+b:t.op==='-'?a-b:(t.op==='*'||t.op==='implicit*')?a*b:t.op==='/'?a/b:t.op==='^'?a**b:mod(a,b));
+      if(typeof a!=='number'||typeof b!=='number')throw Error('Math ERROR');
+      st.push(valid(t.op==='+'?a+b:t.op==='-'?a-b:(t.op==='*'||t.op==='implicit*')?a*b:t.op==='/'?a/b:t.op==='^'?power(a,b):mod(a,b)));
       continue;
     }
-    if(t.type==='func'){ const args=[]; for(let i=0;i<t.argc;i++) args.unshift(st.pop()); st.push(map[t.name](...args)); continue; }
+    if(t.type==='func'){ const fn=Object.hasOwn(map,t.name)?map[t.name]:null;if(!fn)throw Error('Syntax ERROR');if(t.name==='RAN#'){st.push(valid(fn()));continue;}if(t.argc!==fn.length)throw Error('Syntax ERROR');const args=[]; for(let i=0;i<t.argc;i++) args.unshift(st.pop());if(args.some(a=>typeof a!=='number'))throw Error('Math ERROR');st.push(valid(fn(...args))); continue; }
   }
   if(st.length!==1) throw Error('Chybný výraz'); return st[0];
 }
 
 /* pomocné */
-function fact(n){ n=Math.round(n); if(n<0) return NaN; if(n>170) return Infinity; let r=1; for(let i=2;i<=n;i++) r*=i; return r; }
-function gcd(a,b){ a=Math.trunc(Math.abs(a)); b=Math.trunc(Math.abs(b)); if(a===0)return b; if(b===0)return a; while(b){ const t=b; b=a%b; a=t; } return a; }
-function lcm(a,b){ a=Math.trunc(a); b=Math.trunc(b); return a&&b?Math.abs(a*b)/gcd(a,b):0; }
+function fact(n){ if(!Number.isInteger(n)||n<0) return NaN; if(n>170) return Infinity; let r=1; for(let i=2;i<=n;i++) r*=i; return r; }
+function gcd(a,b){ if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b))return NaN;a=Math.abs(a);b=Math.abs(b); if(a===0)return b; if(b===0)return a; while(b){ const t=b; b=a%b; a=t; } return a; }
+function lcm(a,b){ if(!Number.isSafeInteger(a)||!Number.isSafeInteger(b))return NaN; return a&&b?Math.abs(a*b)/gcd(a,b):0; }
 function mod(a,b){ if(b===0) return NaN; return a-b*Math.floor(a/b); }
-function comb(n,r){ n=Math.round(n); r=Math.round(r); if(r<0||n<0||r>n) return NaN; r=Math.min(r,n-r); let num=1,den=1; for(let i=1;i<=r;i++){ num*=n-r+i; den*=i; } return num/den; }
-function perm(n,r){ n=Math.round(n); r=Math.round(r); if(r<0||n<0||r>n) return NaN; let p=1; for(let i=0;i<r;i++) p*=(n-i); return p; }
-function roundSig(x,n=12){ if(!isFinite(x)) return x; if(x===0) return 0; const d=Math.ceil(Math.log10(Math.abs(x))); const p=n-d; const m=10**p; return Math.round(x*m)/m; }
+function comb(n,r){ if(!Number.isSafeInteger(n)||!Number.isSafeInteger(r)||r<0||n<0||r>n)return NaN; r=Math.min(r,n-r);let p=1;for(let i=1;i<=r;i++){p*=((n-r+i)/i);if(!Number.isFinite(p))return p;}return p; }
+function perm(n,r){ if(!Number.isSafeInteger(n)||!Number.isSafeInteger(r)||r<0||n<0||r>n)return NaN;let p=1;for(let i=0;i<r;i++){p*=n-i;if(!Number.isFinite(p))return p;}return p; }
+function roundSig(x,n=12){return Number.isFinite(x)?Number(x.toPrecision(n)):x;}
 function stripZeros(s){ return s.replace(/(\.\d*?[1-9])0+$/,'$1').replace(/\.0+$/,'').replace(/^-0$/,'0'); }
 function clampUnit(x, eps=1e-12){
   if (x > 1 && x < 1 + eps) return 1;

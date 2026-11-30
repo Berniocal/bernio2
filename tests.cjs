@@ -164,4 +164,12 @@ check('DMS toggles back to decimal',()=>{dms.press();assert.equal(dmsState.resul
 check('DMS can be toggled repeatedly',()=>{dms.press();assert.equal(dmsState.resultStr,'-0°50′0″');});
 check('DMS preserves fractional seconds',()=>assert.equal(dms.degToDMS(1/7),'0°8′34,285714″'));
 check('DMS preserves negative zero degrees',()=>assert.ok(Math.abs(dms.dmsToDeg(-0,50,0)+5/6)<1e-12));
+// Mathematical domain and precision regression tests.
+state.drg='DEG';
+for(const raw of ["tan(90)","tan(270)","tan(-90)","log(0)","log(-1)","ln(0)","ln(-1)","logb(0,2)","logb(1,2)","logb(-2,4)","logb(2,0)","1/0","0/0","(1/0)^0","exp(1000)^0","sqrt(-1)","asin(1.0000000000001)","acos(-2)","atanh(1)","acosh(0)","0^0","0^-1","root(0,4)","root(2,-4)","2.5!","(-1)!","5.5C2","5C2.5","gcd(2.5,4)"])check('domain '+raw,()=>assert.throws(()=>run(raw)));
+for(const [raw,v] of [["sin(180)",0],["cos(90)",0],["tan(180)",0],["tan(45)",1],["tan(89.999999999999)",57597600728799.03],["sin(0.00000000001)",1.7453292519943293e-13],["sinh(0.0000000000001)",1e-13],["log(100)",2],["ln(1)",0],["logb(0.5,4)",-2],["root(3,-27)",-3],["root(-3,-8)",-0.5],["0!",1],["5C2",10],["1/0.000000000001",1000000000000]])check('precision '+raw,()=>assert.ok(Math.abs(run(raw).numeric-v)<=1e-12*Math.max(Math.abs(v),1e-300)));
+for(const [mode,bad,good] of [['RAD','tan(π/2)','sin(π)'],['GRAD','tan(100)','cos(100)']]){
+ state.drg=mode;check(mode+' singularity',()=>assert.throws(()=>run(bad)));check(mode+' exact zero',()=>assert.equal(run(good).numeric,0));
+}
+state.drg='DEG';
 console.log(passed+' regression checks passed; no browser test performed.');
