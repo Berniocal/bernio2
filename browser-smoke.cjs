@@ -96,6 +96,15 @@ const assert=require('node:assert/strict');
    assert.equal(new URL(page.url()).hash,'');
   });
   await check('basic arithmetic',async()=>{await num(2);await op('+');await num(3);await eq();await near(5);});
+  await check('fraction key stacks numerator and denominator',async()=>{
+   const button=page.getByRole('button',{name:'Zlomek',exact:true});
+   const box=await button.boundingBox();
+   const [numerator,denominator]=await button.locator('.key-fraction rect').all();
+   const [n,d,bar,legend]=await Promise.all([numerator.boundingBox(),denominator.boundingBox(),button.locator('.key-fraction path').boundingBox(),button.locator('.key-legends').boundingBox()]);
+   assert.ok(n.y+n.height<bar.y&&bar.y<d.y);
+   assert.ok(Math.abs(n.x-d.x)<.2&&bar.width>n.width);
+   assert.ok(legend.y+legend.height<=n.y&&d.y+d.height<box.y+box.height);
+  });
   await check('natural fraction numerator then denominator',async()=>{await ac();await num(2);await key('btnFracKey');await num(3);await eq();await near(2/3);assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
   await check('S⇔D decimal and exact',async()=>{await key('btnSD');assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await key('btnSD');assert.ok((await page.locator('#res').innerHTML()).includes('ce-frac'));});
   await check('DMS toggle from negative exact division',async()=>{await ac();await key('btnNeg');await key('btnParL');await num(5);await op('÷');await num(6);await key('btnParR');await eq();await near(-5/6);await key('btnDMSsym');assert.match(await page.locator('#res').innerText(),/[-−]0°50′0″/);await key('btnDMSsym');assert.doesNotMatch(await page.locator('#res').innerText(),/[°′″]/);assert.ok(!(await page.locator('#res').innerHTML()).includes('ce-frac'));await near(-5/6);await key('btnDMSsym');assert.match(await page.locator('#res').innerText(),/[-−]0°50′0″/);});
