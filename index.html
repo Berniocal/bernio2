@@ -373,6 +373,9 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 #btnSHIFT .main,#btnALPHA .main,#btnMODE .main{font-size:.76em}
 #btnOn .main{font-size:.92em}
 #btnPow .main sup{line-height:0}
+/* Keep the key's fraction slots stacked without resizing the keypad. */
+.key-fraction{display:block;width:1em;height:1.2em;pointer-events:none}
+@media(max-height:560px){.key-fraction{height:.85em}}
 /* Continuous radical sign including the vinculum, independent of the font. */
 .key-radical{display:inline-block;width:1.25em;height:1em;vertical-align:-.08em;overflow:visible;pointer-events:none}
 @media(max-height:560px){.topgrid,.botgrid{--label-band:clamp(7px,1.9dvh,10px)}.topgrid .key,.topgrid #btnMODE,.topgrid #btnOn,.botgrid .key{row-gap:1px}}
@@ -425,7 +428,7 @@ body{height:100dvh;min-height:0;grid-template-columns:minmax(0,1fr);grid-templat
 <button class="key fn" id="btnPow3" ><span class="key-legends"><span class="legend alpha">:</span></span><span class="main">x³</span></button>
 <button class="key fn" id="btnAbs" ><span class="main">Abs</span></button>
 <button class="key fn" id="btnLogBase" aria-label="Logaritmus s libovolným základem"><span class="main">log<sub class="log-base-slot">□</sub><span class="log-arg-slot">□</span></span></button>
-<button class="key fn" id="btnFracKey" ><span class="key-legends"><span class="legend">a b/c</span></span><span class="main">□/□</span></button>
+<button class="key fn" id="btnFracKey" aria-label="Zlomek"><span class="key-legends"><span class="legend">a b/c</span></span><span class="main"><svg class="key-fraction" viewBox="0 0 20 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="6" height="6"/><path d="M2 12H18"/><rect x="7" y="16" width="6" height="6"/></svg></span></button>
 <button class="key fn" id="btnSqrt" ><span class="key-legends"><span class="legend">³<svg class="key-radical" viewBox="0 0 20 16" role="img" aria-label="√" focusable="false"><path d="M1 8.5 L3.7 7.2 L7 14.5 L10 1.5 H19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="main"><svg class="key-radical" viewBox="0 0 20 16" role="img" aria-label="√" focusable="false"><path d="M1 8.5 L3.7 7.2 L7 14.5 L10 1.5 H19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button>
 <button class="key fn" id="btnPow2" ><span class="main">x²</span></button>
 <button class="key fn" id="btnPow" ><span class="key-legends"><span class="legend">ˣ<svg class="key-radical" viewBox="0 0 20 16" role="img" aria-label="√" focusable="false"><path d="M1 8.5 L3.7 7.2 L7 14.5 L10 1.5 H19" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="main">x<sup>□</sup></span></button>
